@@ -345,12 +345,58 @@
       box-shadow: 0 10px 25px rgba(21, 128, 61, 0.16);
     }
 
+    .hero-banner h1,
+    .hero-banner h2,
+    .hero-banner h3 {
+      color: #FFFFFF !important;
+    }
+
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 1.25rem;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.15rem;
       margin-bottom: 2rem;
     }
+
+    @media (max-width: 1080px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .kpi-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #64748B;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-value {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--slate-900);
+      line-height: 1.1;
+      margin: 0.6rem 0 0.35rem;
+      letter-spacing: -0.03em;
+    }
+
+    .kpi-footer {
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .icon-green { background: #DCFCE7; color: #15803D; }
+    .icon-purple { background: #F3E8FF; color: #7C3AED; }
+    .icon-blue { background: #E0F2FE; color: #0284C7; }
+    .icon-amber { background: #FEF3C7; color: #B45309; }
 
     .kpi-card {
       background: #FFFFFF;
@@ -748,8 +794,23 @@
         width: 100px !important;
         height: 100px !important;
       }
-      #dash-user-role {
+      .topbar-user-info {
         display: none !important;
+      }
+      .topbar-user-pill {
+        padding: 0.25rem !important;
+      }
+      .topbar-scan-btn span {
+        display: none !important;
+      }
+      .topbar-scan-btn {
+        padding: 0.5rem 0.65rem !important;
+      }
+      #dash-page-title {
+        font-size: 0.98rem !important;
+      }
+      #dash-breadcrumb {
+        font-size: 0.7rem !important;
       }
       .hero-banner {
         padding: 1.5rem !important;
@@ -829,6 +890,14 @@
         <i data-lucide="user" style="width: 18px; height: 18px;"></i>
         <span>My Profile</span>
       </button>
+
+      <!-- Role-Based Administration (Gated for Admins) -->
+      <div class="nav-section-title" id="nav-section-admin" style="display: none;">Administration</div>
+      <button class="dash-nav-item" id="nav-item-admin" data-tab="tab-admin" style="display: none;">
+        <i data-lucide="shield-check" style="width: 18px; height: 18px; color: #7C3AED;"></i>
+        <span>Admin Console</span>
+        <span class="nav-badge-pill" style="background: #F3E8FF; color: #7C3AED;">RBAC</span>
+      </button>
     </nav>
 
     <!-- Bottom Tray -->
@@ -848,35 +917,37 @@
   <main class="dash-main">
     <!-- Topbar -->
     <header class="dash-topbar">
-      <div style="display: flex; align-items: center; gap: 0.85rem;">
-        <button id="sidebar-toggle-btn" class="sidebar-toggle-btn" aria-label="Open Navigation">
+      <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0; flex: 1;">
+        <button id="sidebar-toggle-btn" class="sidebar-toggle-btn" aria-label="Open Navigation" style="flex-shrink: 0;">
           <i data-lucide="menu" style="width: 20px; height: 20px;"></i>
         </button>
-        <div>
-          <div style="font-weight: 800; font-size: 1.15rem; color: var(--slate-900);" id="dash-page-title">Dashboard Overview</div>
-          <div style="font-size: 0.78rem; color: var(--slate-600);" id="dash-breadcrumb">MedLeaf AI / Research Dashboard</div>
+        <div style="min-width: 0; overflow: hidden;">
+          <div style="font-weight: 800; font-size: 1.15rem; color: var(--slate-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="dash-page-title">Dashboard Overview</div>
+          <div style="font-size: 0.78rem; color: var(--slate-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="dash-breadcrumb">MedLeaf AI / Research Dashboard</div>
         </div>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 0.85rem;">
+      <div style="display: flex; align-items: center; gap: 0.65rem; flex-shrink: 0;">
         <!-- Engine Status Badge -->
-        <div class="topbar-status-chip">
-          <span class="live-dot"></span>
-          <span>Gemini Vision AI Online</span>
+        <div class="topbar-status-chip" id="topbar-ai-status-chip">
+          <span class="live-dot" id="topbar-ai-dot"></span>
+          <span id="topbar-ai-status-text">AI Vision Engine</span>
         </div>
 
         <!-- Quick Scan Button -->
-        <button onclick="switchTab('tab-plant-scan')" class="topbar-scan-btn">
+        <button onclick="switchTab('tab-plant-scan')" class="topbar-scan-btn" title="New Scan" style="white-space: nowrap;">
           <i data-lucide="camera" style="width: 16px; height: 16px;"></i>
           <span>New Scan</span>
         </button>
 
-        <!-- User Profile Pill -->
-        <div class="topbar-user-pill" onclick="switchTab('tab-profile')">
+        <!-- User Profile Pill & Role Badge -->
+        <div class="topbar-user-pill" onclick="switchTab('tab-profile')" style="cursor: pointer;">
           <div class="topbar-avatar" id="user-avatar-initial">B</div>
-          <div>
+          <div class="topbar-user-info">
             <div style="font-size: 0.82rem; font-weight: 700; color: var(--slate-900); line-height: 1.2;" id="dash-user-name">Botanist User</div>
-            <div style="font-size: 0.7rem; color: var(--primary); font-weight: 600;" id="dash-user-role">Research Member</div>
+            <div style="display: flex; align-items: center; gap: 0.25rem; margin-top: 0.15rem;">
+              <span id="dash-user-role-badge" style="font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; background: #DCFCE7; color: #15803D;">🌱 Plant Explorer</span>
+            </div>
           </div>
         </div>
       </div>
@@ -889,6 +960,33 @@
            TAB 1: OVERVIEW
            =================================================================== -->
       <section class="tab-pane active" id="tab-overview">
+        <!-- Role Privileges & Testing Switcher Pill -->
+        <div id="role-status-banner" style="margin-bottom: 1.5rem; background: #FFFFFF; border: 1px solid var(--slate-200); border-radius: 14px; padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+          <div style="display: flex; align-items: center; gap: 0.85rem;">
+            <div id="role-avatar-icon" style="width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; background: #DCFCE7; color: #15803D;">
+              🌱
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <span style="font-weight: 800; font-size: 0.95rem; color: var(--slate-900);" id="role-banner-title">Plant Explorer Privileges</span>
+                <span id="role-banner-tag" style="font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px; background: #DCFCE7; color: #15803D;">Standard User</span>
+                <span style="font-size: 0.75rem; color: #64748B;">• Data Isolated to <b id="role-user-id-badge" style="color: #0F172A;">usr-demo</b></span>
+              </div>
+              <div style="font-size: 0.8rem; color: var(--slate-600); margin-top: 0.2rem;" id="role-banner-desc">
+                Personal leaf scanning, isolated private history, safe traditional remedies, and favorite bookmarks.
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+            <div id="role-permissions-pills" style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;"></div>
+            <button type="button" onclick="openDashAuthGate()" class="btn btn-secondary" style="padding: 0.45rem 0.85rem; font-size: 0.78rem; white-space: nowrap;">
+              <i data-lucide="log-in" style="width: 14px; height: 14px;"></i>
+              <span>Switch Account / Role Login</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Welcome Hero Banner -->
         <div class="hero-banner">
           <div style="position: relative; z-index: 2;">
@@ -1186,6 +1284,10 @@
 
             <!-- Actions Footer -->
             <div style="display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap;">
+              <button class="btn btn-secondary" id="btn-export-dossier" onclick="exportCurrentPlantDossier()" style="display: none;">
+                <i data-lucide="download" style="width: 16px; height: 16px; color: #047857;"></i>
+                <span>Export Research Dossier</span>
+              </button>
               <button class="btn btn-secondary" id="dash-save-fav-btn" onclick="saveCurrentIdentifiedPlant()">
                 <i data-lucide="heart" style="width: 16px; height: 16px; color: #E11D48;"></i>
                 <span>Save to Favorites</span>
@@ -1465,14 +1567,17 @@
            TAB 8: MY PROFILE & SETTINGS
            =================================================================== -->
       <section class="tab-pane" id="tab-profile">
-        <div style="max-width: 620px;" class="card-panel">
+        <div style="max-width: 680px;" class="card-panel">
           <div style="display: flex; align-items: center; gap: 1.25rem; margin-bottom: 2rem;">
             <div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #15803D, #166534); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; box-shadow: 0 4px 15px rgba(21, 128, 61, 0.25);">
               <span id="profile-initial">B</span>
             </div>
             <div>
-              <h3 style="font-size: 1.4rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.2rem;" id="profile-name">Botanist User</h3>
-              <div style="font-size: 0.85rem; color: var(--slate-600);" id="profile-email">user@medleaf.com</div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <h3 style="font-size: 1.4rem; font-weight: 800; color: var(--slate-900); margin: 0;" id="profile-name">Botanist User</h3>
+                <span id="profile-role-pill" style="font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; background: #DCFCE7; color: #15803D;">🌱 Plant Explorer</span>
+              </div>
+              <div style="font-size: 0.85rem; color: var(--slate-600); margin-top: 0.2rem;" id="profile-email">user@medleaf.com</div>
             </div>
           </div>
 
@@ -1486,17 +1591,212 @@
               <input type="email" id="profile-email-input" disabled style="width: 100%; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--slate-200); background: var(--slate-50); font-size: 0.9rem;" />
             </div>
             <div>
-              <label style="display: block; font-size: 0.82rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.4rem;">Research Affiliation</label>
-              <input type="text" value="B.Tech AI & ML Department" style="width: 100%; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--slate-200); font-size: 0.9rem;" />
+              <label style="display: block; font-size: 0.82rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.4rem;">Assigned Role & Access Level</label>
+              <input type="text" id="profile-role-readonly" disabled style="width: 100%; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--slate-200); background: var(--slate-50); font-size: 0.9rem; font-weight: 700; color: var(--slate-800);" />
+              <p style="font-size: 0.78rem; color: var(--slate-500); margin: 0.35rem 0 0;">Roles are enforced server-side and managed by System Administrators. Each account maintains isolated scans and favorites.</p>
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.82rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.4rem;">User Account ID</label>
+              <input type="text" id="profile-user-id" disabled style="width: 100%; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--slate-200); background: var(--slate-50); font-size: 0.9rem; font-family: monospace;" />
             </div>
             <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">Save Profile Changes</button>
           </form>
         </div>
       </section>
 
+      <!-- ===================================================================
+           TAB 9: ADMIN CONSOLE & RBAC MANAGEMENT
+           =================================================================== -->
+      <section class="tab-pane" id="tab-admin">
+        <div style="margin-bottom: 2rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div>
+              <div style="display: inline-flex; align-items: center; gap: 0.4rem; background: #F3E8FF; color: #7C3AED; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.5rem;">
+                <i data-lucide="shield" style="width: 14px; height: 14px;"></i>
+                <span>Administrator Console & Role-Based Access Control</span>
+              </div>
+              <h2 style="font-size: 1.7rem; font-weight: 800; color: var(--slate-900); margin: 0;">Platform Users & System Governance</h2>
+              <p style="font-size: 0.9rem; color: var(--slate-600); margin-top: 0.25rem;">
+                Manage user access tiers, inspect isolated scan directories, and monitor global AI infrastructure telemetry.
+              </p>
+            </div>
+            <button onclick="loadAdminData()" class="btn btn-secondary" style="padding: 0.6rem 1rem; font-size: 0.85rem;">
+              <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
+              <span>Refresh Telemetry</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin KPI Grid -->
+        <div class="kpi-grid" style="margin-bottom: 2rem;">
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Registered Users</span>
+              <div class="kpi-icon-box icon-green">
+                <i data-lucide="users" style="width: 20px; height: 20px;"></i>
+              </div>
+            </div>
+            <div class="kpi-value" id="admin-kpi-users">4</div>
+            <div class="kpi-footer" style="color: #15803D;">Active in System Store</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Total Platform Scans</span>
+              <div class="kpi-icon-box icon-purple">
+                <i data-lucide="activity" style="width: 20px; height: 20px;"></i>
+              </div>
+            </div>
+            <div class="kpi-value" id="admin-kpi-scans">5</div>
+            <div class="kpi-footer" style="color: #7C3AED;">Isolated per user account</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">AI Vision Accuracy</span>
+              <div class="kpi-icon-box icon-blue">
+                <i data-lucide="target" style="width: 20px; height: 20px;"></i>
+              </div>
+            </div>
+            <div class="kpi-value" id="admin-kpi-accuracy">98.4%</div>
+            <div class="kpi-footer" style="color: #0284C7;">Top-1 Botanical Precision</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">System Status</span>
+              <div class="kpi-icon-box icon-amber">
+                <i data-lucide="check-circle" style="width: 20px; height: 20px;"></i>
+              </div>
+            </div>
+            <div class="kpi-value" style="font-size: 1.5rem; color: #15803D;">Operational</div>
+            <div class="kpi-footer" style="color: #15803D;">Uptime 99.98%</div>
+          </div>
+        </div>
+
+        <!-- Gemini Vision API Key Configuration -->
+        <div class="card-panel" style="margin-bottom: 2rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+            <div>
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.25rem;">Google Gemini Vision AI Engine Configuration</h3>
+              <p style="font-size: 0.85rem; color: var(--slate-600); margin: 0;" id="admin-gemini-status-msg">Status: Checking AI Vision Engine...</p>
+            </div>
+          </div>
+          <form id="admin-gemini-key-form" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <input type="password" id="admin-gemini-key-input" placeholder="Paste valid Google AI Studio key (AIza...)" style="flex: 1; min-width: 240px; padding: 0.7rem 1rem; border-radius: 10px; border: 1px solid var(--slate-200); font-size: 0.9rem; font-family: monospace;" />
+            <button type="submit" class="btn btn-primary" style="white-space: nowrap;">Validate &amp; Activate Key</button>
+          </form>
+        </div>
+
+        <!-- Users Management Table -->
+        <div class="card-panel" style="margin-bottom: 2rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+            <div>
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.25rem;">User Accounts & Role Permissions</h3>
+              <p style="font-size: 0.85rem; color: var(--slate-600); margin: 0;">Change access levels dynamically. Each user retains strictly isolated scan logs.</p>
+            </div>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+              <thead>
+                <tr style="border-bottom: 1.5px solid var(--slate-200); background: var(--slate-50);">
+                  <th style="padding: 0.85rem 1rem; font-weight: 700; color: var(--slate-700);">User</th>
+                  <th style="padding: 0.85rem 1rem; font-weight: 700; color: var(--slate-700);">Email Address</th>
+                  <th style="padding: 0.85rem 1rem; font-weight: 700; color: var(--slate-700);">Access Role</th>
+                  <th style="padding: 0.85rem 1rem; font-weight: 700; color: var(--slate-700);">Private Scans</th>
+                  <th style="padding: 0.85rem 1rem; font-weight: 700; color: var(--slate-700);">Role Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-table-body">
+                <!-- Dynamically rendered by admin controller -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Global Scans Audit Log -->
+        <div class="card-panel">
+          <div style="margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.25rem;">Global Scans Audit Feed (Cross-User Telemetry)</h3>
+            <p style="font-size: 0.85rem; color: var(--slate-600); margin: 0;">Supervisory log tracking all botanical and superfood identifications across all user accounts.</p>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem;">
+              <thead>
+                <tr style="border-bottom: 1.5px solid var(--slate-200); background: var(--slate-50);">
+                  <th style="padding: 0.75rem 1rem; font-weight: 700; color: var(--slate-700);">User Attribution</th>
+                  <th style="padding: 0.75rem 1rem; font-weight: 700; color: var(--slate-700);">Identified Specimen</th>
+                  <th style="padding: 0.75rem 1rem; font-weight: 700; color: var(--slate-700);">Category</th>
+                  <th style="padding: 0.75rem 1rem; font-weight: 700; color: var(--slate-700);">Confidence</th>
+                  <th style="padding: 0.75rem 1rem; font-weight: 700; color: var(--slate-700);">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="admin-global-scans-body">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </div>
   </main>
 
-  <script type="module" src="./dashboard.js?v=20261027_clinical_v4"></script>
+  <!-- Role-Based Access Login Modal (Displayed if unauthenticated or switching accounts) -->
+  <div id="dash-auth-gate" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 2500; align-items: center; justify-content: center; padding: 1.25rem; overflow-y: auto;">
+    <div style="background: #FFFFFF; border-radius: 22px; max-width: 470px; width: 100%; padding: 2rem; box-shadow: 0 24px 60px rgba(0,0,0,0.28); border: 1px solid var(--slate-200); position: relative;">
+      <button type="button" id="dash-auth-close-btn" onclick="closeDashAuthGate()" style="display: none; position: absolute; top: 1rem; right: 1rem; width: 32px; height: 32px; border-radius: 50%; background: var(--slate-100); color: var(--slate-600); border: none; cursor: pointer; align-items: center; justify-content: center;">
+        <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+      </button>
+
+      <div style="text-align: center; margin-bottom: 1.25rem;">
+        <div style="width: 48px; height: 48px; border-radius: 14px; background: #DCFCE7; color: #15803D; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.75rem;">
+          <i data-lucide="shield-check" style="width: 24px; height: 24px;"></i>
+        </div>
+        <h3 style="font-size: 1.4rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.25rem;">MedLeaf Role-Based Login</h3>
+        <p style="font-size: 0.85rem; color: var(--slate-600); margin: 0;">Sign in to access your isolated workspace &amp; role privileges</p>
+      </div>
+
+      <div style="display: flex; background: var(--slate-100); padding: 4px; border-radius: 10px; margin-bottom: 1rem;">
+        <button type="button" id="dash-tab-login" style="flex: 1; padding: 0.5rem; border-radius: 8px; border: none; background: #FFFFFF; color: var(--slate-900); font-weight: 700; font-size: 0.85rem; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">Sign In</button>
+        <button type="button" id="dash-tab-register" style="flex: 1; padding: 0.5rem; border-radius: 8px; border: none; background: transparent; color: var(--slate-600); font-weight: 600; font-size: 0.85rem; cursor: pointer;">Register New Role</button>
+      </div>
+
+      <div id="dash-auth-alert" style="display: none; padding: 0.65rem 0.9rem; border-radius: 8px; font-size: 0.82rem; margin-bottom: 0.9rem;"></div>
+
+      <form id="dash-auth-form" style="display: flex; flex-direction: column; gap: 0.85rem;">
+        <div id="dash-reg-name-group" style="display: none;">
+          <label style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.3rem;">Full Name</label>
+          <input type="text" id="dash-auth-name" placeholder="Dr. Jane Botanist" style="width: 100%; padding: 0.65rem 0.9rem; border-radius: 10px; border: 1px solid var(--slate-200); font-size: 0.88rem;" />
+        </div>
+
+        <div id="dash-reg-role-group" style="display: none;">
+          <label style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.3rem;">Select Account Role</label>
+          <select id="dash-auth-role" style="width: 100%; padding: 0.65rem 0.9rem; border-radius: 10px; border: 1px solid var(--slate-200); font-size: 0.88rem; background: #FFFFFF;">
+            <option value="user">🌱 Plant Explorer (Standard User)</option>
+            <option value="botanist">🔬 Botanical Researcher (Taxonomist)</option>
+            <option value="practitioner">⚕️ Clinical Herbalist (Ayurvedic)</option>
+            <option value="admin">👑 System Administrator (Full Governance)</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.3rem;">Email Address</label>
+          <input type="email" id="dash-auth-email" required placeholder="you@medleaf.com" style="width: 100%; padding: 0.65rem 0.9rem; border-radius: 10px; border: 1px solid var(--slate-200); font-size: 0.88rem;" />
+        </div>
+
+        <div>
+          <label style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--slate-700); margin-bottom: 0.3rem;">Password</label>
+          <input type="password" id="dash-auth-password" required placeholder="••••••••" style="width: 100%; padding: 0.65rem 0.9rem; border-radius: 10px; border: 1px solid var(--slate-200); font-size: 0.88rem;" />
+        </div>
+
+        <button type="submit" id="dash-auth-submit-btn" class="btn btn-primary" style="width: 100%; padding: 0.8rem;">Sign In to Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./dashboard.js?v=20261207_rbac_v2"></script>
 </body>
 </html>

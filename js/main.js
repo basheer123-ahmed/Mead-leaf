@@ -1,7 +1,7 @@
 
 function compressImageForInference(file, maxWidth = 1024, maxHeight = 1024, quality = 0.85) {
   return new Promise((resolve) => {
-    if (!file) return resolve(null);
+    if (!file) return resolve({ dataUrl: null, visualStats: null });
     const reader = new FileReader();
     reader.onload = (e) => {
       const img = new Image();
@@ -22,12 +22,107 @@ function compressImageForInference(file, maxWidth = 1024, maxHeight = 1024, qual
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+
+        let visualStats = null;
+        let visualFeatures = null;
+        try {
+          const sampleSize = 32;
+          const sCanvas = document.createElement('canvas');
+          sCanvas.width = sampleSize;
+          sCanvas.height = sampleSize;
+          const sCtx = sCanvas.getContext('2d');
+          sCtx.drawImage(canvas, 0, 0, sampleSize, sampleSize);
+          const px = sCtx.getImageData(0, 0, sampleSize, sampleSize).data;
+
+          let greenCount = 0;
+          let warmBrownCount = 0;
+          const total = sampleSize * sampleSize;
+          for (let i = 0; i < px.length; i += 4) {
+            const r = px[i], g = px[i + 1], b = px[i + 2];
+            if (g > r * 1.04 && g > b * 1.06 && g > 35) greenCount++;
+            else if (r >= g && g >= b && r > 65 && (r - b) > 15) warmBrownCount++;
+          }
+
+          const vec = new Array(63).fill(0);
+          let idx = 0;
+          for (let by = 0; by < 4; by++) {
+            for (let bx = 0; bx < 4; bx++) {
+              let sr = 0, sg = 0, sb = 0;
+              for (let dy = 0; dy < 8; dy++) {
+                for (let dx = 0; dx < 8; dx++) {
+                  const pIdx = ((by * 8 + dy) * 32 + (bx * 8 + dx)) * 4;
+                  sr += px[pIdx];
+                  sg += px[pIdx + 1];
+                  sb += px[pIdx + 2];
+                }
+              }
+              vec[idx++] = Number((sr / (64 * 255)).toFixed(3));
+              vec[idx++] = Number((sg / (64 * 255)).toFixed(3));
+              vec[idx++] = Number((sb / (64 * 255)).toFixed(3));
+            }
+          }
+
+          let cr = 0, cg = 0, cb = 0;
+          let darkSeedCount = 0;
+          let creamIvoryCount = 0;
+          let satSum = 0, valSum = 0;
+          const hueBins = [0, 0, 0, 0, 0, 0];
+
+          for (let y = 8; y < 24; y++) {
+            for (let x = 8; x < 24; x++) {
+              const pIdx = (y * 32 + x) * 4;
+              const r = px[pIdx], g = px[pIdx + 1], b = px[pIdx + 2];
+              cr += r; cg += g; cb += b;
+              if ((r + g + b) < 195) darkSeedCount++;
+              if (r > 170 && g > 145 && b > 95 && Math.abs(r - g) < 45) creamIvoryCount++;
+
+              const rf = r / 255, gf = g / 255, bf = b / 255;
+              const max = Math.max(rf, gf, bf);
+              const min = Math.min(rf, gf, bf);
+              const delta = max - min;
+              const sat = max <= 0.0001 ? 0 : delta / max;
+              satSum += sat;
+              valSum += max;
+
+              if (sat > 0.15 && delta > 0.0001) {
+                let hue = 0;
+                if (max === rf) hue = 60 * (((gf - bf) / delta) % 6);
+                else if (max === gf) hue = 60 * (((bf - rf) / delta) + 2);
+                else hue = 60 * (((rf - gf) / delta) + 4);
+                if (hue < 0) hue += 360;
+                const bin = Math.min(5, Math.max(0, Math.floor(hue / 60)));
+                hueBins[bin]++;
+              }
+            }
+          }
+
+          vec[48] = Number((cr / (256 * 255)).toFixed(3));
+          vec[49] = Number((cg / (256 * 255)).toFixed(3));
+          vec[50] = Number((cb / (256 * 255)).toFixed(3));
+          vec[51] = Number((greenCount / total).toFixed(3));
+          vec[52] = Number((warmBrownCount / total).toFixed(3));
+          vec[53] = Number((darkSeedCount / 256).toFixed(3));
+          vec[54] = Number((creamIvoryCount / 256).toFixed(3));
+          vec[55] = Number((satSum / 256).toFixed(3));
+          vec[56] = Number((valSum / 256).toFixed(3));
+          for (let hb = 0; hb < 6; hb++) {
+            vec[57 + hb] = Number((hueBins[hb] / 256).toFixed(3));
+          }
+          visualFeatures = vec;
+          visualStats = {
+            greenRatio: vec[51],
+            warmBrownRatio: vec[52],
+            darkSeedRatio: vec[53],
+            creamIvoryRatio: vec[54]
+          };
+        } catch (err) {}
+
+        resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), visualStats, visualFeatures });
       };
-      img.onerror = () => resolve(e.target.result);
+      img.onerror = () => resolve({ dataUrl: e.target.result, visualStats: null, visualFeatures: null });
       img.src = e.target.result;
     };
-    reader.onerror = () => resolve(null);
+    reader.onerror = () => resolve({ dataUrl: null, visualStats: null, visualFeatures: null });
     reader.readAsDataURL(file);
   });
 }
@@ -86,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const chooseBtn = document.getElementById('choose-file-btn');
   const openCameraBtn = document.getElementById('open-camera-btn');
   
-  const uploadIdleState = document.getElementById('upload-idle-state');
+  const uploadIdleState = dropzone;
   const uploadPreviewState = document.getElementById('upload-preview-state');
   const previewImg = document.getElementById('preview-img');
   const fileNameDisplay = document.getElementById('file-name-display');
@@ -101,6 +196,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const reanalyzeBtn = document.getElementById('reanalyze-btn');
 
   let currentFile = null;
+  let landingScanMode = 'auto';
+
+  // Scan Category Mode Switcher (Auto / Plant / Nut)
+  document.querySelectorAll('.landing-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      landingScanMode = btn.getAttribute('data-mode') || 'auto';
+      document.querySelectorAll('.landing-mode-btn').forEach(b => {
+        b.classList.remove('active');
+        b.style.background = 'transparent';
+        b.style.color = '#475569';
+        b.style.fontWeight = '600';
+        b.style.boxShadow = 'none';
+      });
+      btn.classList.add('active');
+      btn.style.background = '#FFFFFF';
+      btn.style.color = '#15803D';
+      btn.style.fontWeight = '700';
+      btn.style.boxShadow = '0 2px 6px rgba(0,0,0,0.06)';
+    });
+  });
 
   // Trigger file input
   if (chooseBtn && fileInput) {
@@ -188,10 +303,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // Switch views
-      uploadIdleState.style.display = 'none';
-      analysisProgressCard.style.display = 'none';
+      if (uploadIdleState) uploadIdleState.style.display = 'none';
+      if (analysisProgressCard) analysisProgressCard.style.display = 'none';
       if (placeholderResult) placeholderResult.style.display = 'none';
-      uploadPreviewState.style.display = 'block';
+      if (uploadPreviewState) uploadPreviewState.style.display = 'block';
 
       if (window.lucide) window.lucide.createIcons();
     };
@@ -235,124 +350,203 @@ document.addEventListener('DOMContentLoaded', () => {
       uploadPreviewState.style.display = 'none';
       analysisProgressCard.style.display = 'block';
       if (placeholderResult) placeholderResult.style.display = 'none';
-      if (progressBarFill) progressBarFill.style.width = '0%';
+      if (progressBarFill) progressBarFill.style.width = '15%';
 
       const steps = [
-        { text: '01/04: Validating leaf image resolution, aspect ratio & color channels...', progress: '25%' },
-        { text: '02/04: Preprocessing botanical venation, margins & morphological features...', progress: '55%' },
-        { text: '03/04: Matching against 164 species neural dataset weights & MobileNet taxonomy...', progress: '85%' },
-        { text: '04/04: Retrieving verified botanical references and safety precautions...', progress: '100%' }
+        { text: '01/04: Optimizing image resolution & visual color channels...', progress: '30%' },
+        { text: '02/04: Extracting leaf venation, margins & kernel texture features...', progress: '60%' },
+        { text: '03/04: Querying MedLeaf Vision AI across medicinal plants & tree nuts...', progress: '85%' },
+        { text: '04/04: Preparing verified summary & specimen report...', progress: '100%' }
       ];
 
       let currentStep = 0;
-      analysisStepText.textContent = steps[0].text;
-      progressBarFill.style.width = steps[0].progress;
+      if (analysisStepText) analysisStepText.textContent = steps[0].text;
+      if (progressBarFill) progressBarFill.style.width = steps[0].progress;
 
       const progressInterval = setInterval(() => {
         currentStep++;
         if (currentStep < steps.length) {
-          analysisStepText.textContent = steps[currentStep].text;
-          progressBarFill.style.width = steps[currentStep].progress;
-        } else {
-          clearInterval(progressInterval);
+          if (analysisStepText) analysisStepText.textContent = steps[currentStep].text;
+          if (progressBarFill) progressBarFill.style.width = steps[currentStep].progress;
         }
-      }, 700);
+      }, 450);
 
       try {
         // Compress image before upload so high-res phone photos upload in milliseconds
-        const compressedBase64 = await compressImageForInference(currentFile, 1024, 1024, 0.85);
+        const compressed = await compressImageForInference(currentFile, 1024, 1024, 0.85);
+        const compressedBase64 = compressed && compressed.dataUrl ? compressed.dataUrl : compressed;
+        const visualStats = compressed && compressed.visualStats ? compressed.visualStats : null;
+        const visualFeatures = compressed && compressed.visualFeatures ? compressed.visualFeatures : null;
 
-        // Query the live MedLeaf API Server
+        // Query the live MedLeaf API Server with User Attribution
+        let loggedUser = {};
+        try { loggedUser = JSON.parse(localStorage.getItem('medleaf_user') || '{}'); } catch (e) {}
+        const userToken = localStorage.getItem('medleaf_token') || '';
+
         const res = await fetch(`${API_BASE}/api/plants/predict`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(loggedUser.id ? { 'x-user-id': loggedUser.id, 'x-user-role': loggedUser.role || 'user' } : {}),
+            ...(userToken ? { 'Authorization': `Bearer ${userToken}` } : {})
+          },
           body: JSON.stringify({
-            fileName: currentFile ? currentFile.name : 'captured_leaf.jpg',
+            userId: loggedUser.id || 'usr-demo',
+            scanMode: landingScanMode,
+            visualStats,
+            visualFeatures,
+            fileName: currentFile ? currentFile.name : 'captured_specimen.jpg',
             image: compressedBase64 || currentBase64Image
           })
         });
         const data = await res.json();
 
+        clearInterval(progressInterval);
+        if (progressBarFill) progressBarFill.style.width = '100%';
+        if (analysisStepText) analysisStepText.textContent = steps[3].text;
+
         setTimeout(() => {
-          clearInterval(progressInterval);
           analysisProgressCard.style.display = 'none';
 
           if (data && data.success && data.prediction) {
-            displayPredictionResults(data.prediction, data.confidenceScore);
+            displayPredictionResults(data);
           } else {
-            alert('Recognition engine could not confidently identify the specimen. Please ensure the leaf is clearly visible and in focus.');
+            alert('Recognition engine could not confidently identify the specimen. Please ensure it is clearly visible and in focus.');
             resetUploadState();
           }
-        }, 3000);
+        }, 350);
       } catch (err) {
         console.error('Inference error:', err);
-        setTimeout(() => {
-          clearInterval(progressInterval);
-          analysisProgressCard.style.display = 'none';
-          alert('Could not reach the MedLeaf AI inference service. Please check your network or try again.');
-          resetUploadState();
-        }, 1500);
+        clearInterval(progressInterval);
+        analysisProgressCard.style.display = 'none';
+        alert('Could not reach the MedLeaf AI inference service. Please check your connection or try again.');
+        resetUploadState();
       }
     }
 
-    function displayPredictionResults(plant, confScore) {
+    function displayPredictionResults(apiResponse) {
       if (!placeholderResult) return;
+      const plant = apiResponse.prediction;
+      const confScore = apiResponse.confidenceScore || 0.95;
+
+      const isLoggedIn = Boolean(localStorage.getItem('medleaf_user'));
+      const typeStr = (plant.specimenType || apiResponse.specimenType || '').toLowerCase();
+      const isSeed = typeStr.includes('seed');
+      const isNut = !isSeed && typeStr.includes('nut');
 
       const nameEl = document.getElementById('result-plant-name');
       const sciEl = document.getElementById('result-plant-sci');
-      const localEl = document.getElementById('result-plant-local');
+      const typeEl = document.getElementById('result-specimen-type');
       const confEl = document.getElementById('result-confidence-val');
       const familyEl = document.getElementById('result-plant-family');
-      const partsEl = document.getElementById('result-parts-used');
-      const propsEl = document.getElementById('result-properties-badges');
-      const usesEl = document.getElementById('result-traditional-uses');
-      const prepEl = document.getElementById('result-preparation');
-      const precEl = document.getElementById('result-precautions');
-      const toxEl = document.getElementById('result-toxicity');
+      const summaryEl = document.getElementById('result-short-summary');
+      const engineNoticeEl = document.getElementById('landing-engine-notice');
 
+      if (typeEl) typeEl.textContent = isSeed ? 'Plant Seed / Botanical Kernel' : (isNut ? 'Tree Nut / Superfood' : 'Medicinal Leaf / Herb');
       if (nameEl) nameEl.textContent = plant.commonName;
       if (sciEl) sciEl.textContent = plant.scientificName;
-      if (localEl) localEl.textContent = `Local Names: ${plant.localNames || 'None verified'}`;
+      if (familyEl) familyEl.textContent = plant.botanicalFamily || 'Botanical Specimen';
       if (confEl) confEl.textContent = `${(confScore * 100).toFixed(1)}%`;
-      if (familyEl) familyEl.textContent = plant.botanicalFamily;
-      if (partsEl) partsEl.textContent = Array.isArray(plant.partsUsed) ? plant.partsUsed.join(', ') : plant.partsUsed;
-      if (usesEl) usesEl.textContent = plant.traditionalUses;
-      if (prepEl) prepEl.textContent = plant.preparationMethods;
-      if (precEl) precEl.textContent = plant.precautions;
-      if (toxEl) toxEl.textContent = plant.knownToxicity ? `Toxicity Information: ${plant.knownToxicity}` : '';
 
-      // Properties badges
-      if (propsEl && plant.medicinalProperties) {
-        propsEl.innerHTML = plant.medicinalProperties.map(p => 
-          `<span style="background: rgba(201,122,58,0.12); color: #8B4513; padding: 0.35rem 0.75rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600;">${p}</span>`
-        ).join('');
+      const briefSummary = plant.shortSummary || plant.traditionalUses || plant.potentialHealthBenefits || 'Verified specimen identified.';
+      if (summaryEl) {
+        summaryEl.textContent = briefSummary.length > 180 ? briefSummary.slice(0, 177).trim() + '...' : briefSummary;
       }
 
-      // Hook up Save Favorite action
+      if (engineNoticeEl) {
+        if (apiResponse.geminiStatus === 'auth_error') {
+          engineNoticeEl.style.display = 'block';
+          engineNoticeEl.textContent = 'Notice: Live Google Gemini Vision API key returned 401 (disabled service account), so offline matching is active. Login as Admin to update the Gemini API key.';
+        } else {
+          engineNoticeEl.style.display = 'none';
+        }
+      }
+
+      const loginGateEl = document.getElementById('landing-login-gate');
+      const fullDetailsEl = document.getElementById('landing-full-clinical-details');
       const favBtn = document.getElementById('save-favorite-btn');
-      const favLabel = document.getElementById('fav-btn-label');
-      if (favBtn && favLabel) {
-        favBtn.onclick = async () => {
-          try {
-            await fetch(`${API_BASE}/api/favorites`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ plantId: plant.plantId })
-            });
-            favLabel.textContent = 'Saved to Favorites!';
-            favBtn.style.background = '#EBF7F0';
-            favBtn.style.color = '#15803D';
-          } catch (e) {
-            console.error('Error saving favorite:', e);
+      const dashLinkBtn = document.getElementById('landing-dashboard-link');
+
+      if (!isLoggedIn) {
+        // Guest user: show ONLY partial details + clear "If you need total information, please login." message
+        if (loginGateEl) loginGateEl.style.display = 'block';
+        if (fullDetailsEl) fullDetailsEl.style.display = 'none';
+        if (favBtn) favBtn.style.display = 'none';
+        if (dashLinkBtn) dashLinkBtn.style.display = 'none';
+      } else {
+        // Logged in user: unlock full details + dashboard shortcut
+        if (loginGateEl) loginGateEl.style.display = 'none';
+        if (fullDetailsEl) fullDetailsEl.style.display = 'block';
+        if (favBtn) favBtn.style.display = 'inline-flex';
+        if (dashLinkBtn) dashLinkBtn.style.display = 'inline-flex';
+
+        const localEl = document.getElementById('result-plant-local');
+        const partsEl = document.getElementById('result-parts-used');
+        const propsEl = document.getElementById('result-properties-badges');
+        const usesEl = document.getElementById('result-traditional-uses');
+        const prepEl = document.getElementById('result-preparation');
+        const precEl = document.getElementById('result-precautions');
+        const toxEl = document.getElementById('result-toxicity');
+        const nutMetricsEl = document.getElementById('landing-nut-metrics');
+
+        if (localEl) localEl.textContent = `Local / Regional Names: ${plant.localNames || 'None verified'}`;
+        if (partsEl) partsEl.textContent = Array.isArray(plant.partsUsed) ? plant.partsUsed.join(', ') : (plant.partsUsed || 'Leaves / Kernel');
+        if (usesEl) usesEl.textContent = plant.traditionalUses || plant.potentialHealthBenefits || '';
+        if (prepEl) prepEl.textContent = plant.preparationMethods || '';
+        if (precEl) precEl.textContent = plant.precautions || plant.allergenWarning || 'Consult a qualified practitioner before therapeutic use.';
+        if (toxEl) toxEl.textContent = plant.knownToxicity ? `Safety Note: ${plant.knownToxicity}` : '';
+
+        if (nutMetricsEl) {
+          if (isNut && (plant.calories || plant.protein)) {
+            nutMetricsEl.style.display = 'grid';
+            const cal = document.getElementById('landing-nut-cal');
+            const pro = document.getElementById('landing-nut-protein');
+            const fat = document.getElementById('landing-nut-fat');
+            const fib = document.getElementById('landing-nut-fiber');
+            if (cal) cal.textContent = plant.calories || '579 kcal';
+            if (pro) pro.textContent = plant.protein || '18.2 g';
+            if (fat) fat.textContent = plant.healthyFats || '45.0 g';
+            if (fib) fib.textContent = plant.dietaryFiber || '8.5 g';
+          } else {
+            nutMetricsEl.style.display = 'none';
           }
-        };
+        }
+
+        if (propsEl && plant.medicinalProperties) {
+          propsEl.innerHTML = plant.medicinalProperties.map(p =>
+            `<span style="background: #DCFCE7; color: #15803D; padding: 0.3rem 0.65rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600;">${p}</span>`
+          ).join('');
+        }
+
+        const favLabel = document.getElementById('fav-btn-label');
+        if (favBtn && favLabel) {
+          favBtn.onclick = async () => {
+            try {
+              const user = JSON.parse(localStorage.getItem('medleaf_user') || '{}');
+              await fetch(`${API_BASE}/api/favorites`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  ...(user.id ? { 'x-user-id': user.id } : {})
+                },
+                body: JSON.stringify({
+                  plantId: plant.plantId,
+                  commonName: plant.commonName,
+                  scientificName: plant.scientificName
+                })
+              });
+              favLabel.textContent = 'Saved to Favorites!';
+              favBtn.style.background = '#EBF7F0';
+              favBtn.style.color = '#15803D';
+            } catch (e) {
+              console.error('Error saving favorite:', e);
+            }
+          };
+        }
       }
 
-      // Re-initialize icons
       placeholderResult.style.display = 'block';
       if (window.lucide) window.lucide.createIcons();
-
-      // Scroll to view
       placeholderResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
@@ -534,6 +728,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const authTitle = document.getElementById('auth-modal-title');
   const authSubtitle = document.getElementById('auth-modal-subtitle');
   const authNameGroup = document.getElementById('auth-name-group');
+  const authRoleGroup = document.getElementById('auth-role-group');
+  const authRoleSelect = document.getElementById('auth-role');
   const authSubmitBtn = document.getElementById('auth-submit-btn');
   const authAlert = document.getElementById('auth-alert');
   const authForm = document.getElementById('auth-form');
@@ -556,7 +752,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       authTitle.textContent = 'Welcome Back';
       authSubtitle.textContent = 'Sign in to your botanical research account';
-      authNameGroup.style.display = 'none';
+      if (authNameGroup) authNameGroup.style.display = 'none';
+      if (authRoleGroup) authRoleGroup.style.display = 'none';
       authSubmitBtn.innerHTML = '<span>Sign In</span>';
     } else {
       tabRegister.style.background = '#FFFFFF';
@@ -567,8 +764,9 @@ document.addEventListener('DOMContentLoaded', () => {
       tabLogin.style.boxShadow = 'none';
 
       authTitle.textContent = 'Create Account';
-      authSubtitle.textContent = 'Join the MedLeaf AI botanical platform';
-      authNameGroup.style.display = 'block';
+      authSubtitle.textContent = 'Join the MedLeaf AI botanical platform with customized role access';
+      if (authNameGroup) authNameGroup.style.display = 'block';
+      if (authRoleGroup) authRoleGroup.style.display = 'block';
       authSubmitBtn.innerHTML = '<span>Create Account</span>';
     }
     authModal.style.display = 'flex';
@@ -631,12 +829,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const email = document.getElementById('auth-email').value;
       const password = document.getElementById('auth-password').value;
       const name = document.getElementById('auth-name').value;
+      const role = (authRoleSelect && authRoleSelect.value) ? authRoleSelect.value : 'user';
 
       authSubmitBtn.disabled = true;
       authSubmitBtn.innerHTML = '<span>Processing...</span>';
 
       const endpoint = currentAuthMode === 'login' ? `${API_BASE}/api/auth/login` : `${API_BASE}/api/auth/register`;
-      const payload = currentAuthMode === 'login' ? { email, password } : { name, email, password };
+      const payload = currentAuthMode === 'login' ? { email, password } : { name, email, password, role };
 
       try {
         const response = await fetch(endpoint, {
@@ -664,7 +863,7 @@ document.addEventListener('DOMContentLoaded', () => {
         authAlert.style.border = '1px solid rgba(46, 179, 105, 0.3)';
         authAlert.textContent = data.message || 'Success!';
 
-                if (currentAuthMode === 'login') {
+        if (currentAuthMode === 'login') {
           localStorage.setItem('medleaf_user', JSON.stringify(data.user));
           if (data.token) localStorage.setItem('medleaf_token', data.token);
           setAuthenticatedUser(data.user);

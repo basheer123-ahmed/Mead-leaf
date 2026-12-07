@@ -18,7 +18,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <!-- Custom Stylesheet with Cache Busting -->
-  <link rel="stylesheet" href="css/styles.css?v=25.0" />
+  <link rel="stylesheet" href="css/styles.css?v=26.0" />
 </head>
 <body>
 
@@ -207,11 +207,21 @@
       <div class="container container-narrow">
         <div class="section-header">
           <span class="section-tag">Interactive Scanner</span>
-          <h2 class="section-title">Identify a Medicinal Plant</h2>
-          <p class="section-subtitle">Upload an image or capture a photo to get started.</p>
+          <h2 class="section-title">Identify Plants, Nuts &amp; Seeds</h2>
+          <p class="section-subtitle">Upload an image or capture a photo of any medicinal plant leaf, tree nut, or plant seed to analyze it instantly.</p>
         </div>
 
         <div class="upload-wrapper">
+          <!-- Scan Category Selector -->
+          <div style="display: flex; justify-content: center; margin-bottom: 1.5rem;">
+            <div style="display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; background: #F1F5F9; padding: 5px; border-radius: 12px; border: 1px solid #E2E8F0;" id="landing-scan-mode-group">
+              <button type="button" class="landing-mode-btn active" data-mode="auto" style="padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.84rem; font-weight: 700; background: #FFFFFF; color: #15803D; box-shadow: 0 2px 6px rgba(0,0,0,0.06); cursor: pointer;">Auto-Detect (All)</button>
+              <button type="button" class="landing-mode-btn" data-mode="plant" style="padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600; background: transparent; color: #475569; cursor: pointer;">Medicinal Plants</button>
+              <button type="button" class="landing-mode-btn" data-mode="nut" style="padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600; background: transparent; color: #475569; cursor: pointer;">Tree Nuts</button>
+              <button type="button" class="landing-mode-btn" data-mode="seed" style="padding: 0.45rem 1rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600; background: transparent; color: #475569; cursor: pointer;">Plant Seeds</button>
+            </div>
+          </div>
+
           <!-- Hidden Native File Inputs -->
           <input type="file" id="plant-file-input" class="hidden-file-input" accept="image/png, image/jpeg, image/jpg, image/webp" />
           <input type="file" id="plant-camera-input" class="hidden-file-input" accept="image/*" capture="environment" />
@@ -221,7 +231,7 @@
             <div class="upload-icon-circle">
               <i data-lucide="image-up" style="width: 34px; height: 34px;"></i>
             </div>
-            <h3 class="dropzone-title">Drop your plant image here</h3>
+            <h3 class="dropzone-title">Drop your plant, nut, or seed image here</h3>
             <p class="dropzone-subtext">or choose an image from your device</p>
 
             <div class="upload-actions-row">
@@ -237,7 +247,7 @@
 
             <div class="supported-formats-info">
               <i data-lucide="info" style="width: 14px; height: 14px;"></i>
-              <span>Supported formats: JPG, JPEG, PNG ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Direct instant upload</span>
+              <span>Supported formats: JPG, JPEG, PNG &bull; Direct instant upload</span>
             </div>
           </div>
 
@@ -256,7 +266,7 @@
 
             <div class="preview-layout">
               <div class="preview-image-box">
-                <img id="preview-img" src="" alt="Selected plant preview" class="preview-img-element" />
+                <img id="preview-img" src="" alt="Selected specimen preview" class="preview-img-element" />
               </div>
 
               <div class="preview-info-panel">
@@ -268,21 +278,21 @@
                   </div>
                 </div>
 
-                <p style="font-size: 0.9rem; color: var(--text-secondary);">
-                  Your image is primed for inference. Click below to initiate deep-learning botanical taxonomy classification.
+                <p style="font-size: 0.9rem; color: #4B5563;">
+                  Your image is primed for inference. Click below to initiate botanical &amp; superfood specimen recognition.
                 </p>
 
                 <div class="preview-actions-group">
                   <button type="button" class="btn btn-primary btn-lg" id="analyze-plant-btn">
                     <i data-lucide="scan" style="width: 20px; height: 20px;"></i>
-                    <span>Analyze Plant</span>
+                    <span>Analyze Specimen</span>
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- C. SIMULATED AI ANALYSIS PROCESSING STATE -->
+          <!-- C. AI ANALYSIS PROCESSING STATE -->
           <div class="analysis-progress-card" id="analysis-progress-card">
             <div class="analysis-spinner-wrap">
               <div class="analysis-spinner-ring"></div>
@@ -291,98 +301,133 @@
               </div>
             </div>
 
-            <h3 class="analysis-title">Processing Botanical Sample</h3>
+            <h3 class="analysis-title">Processing Specimen Sample</h3>
             <div class="analysis-step-text" id="analysis-step-text">Initializing neural model...</div>
 
             <div class="progress-bar-track">
               <div class="progress-bar-fill" id="progress-bar-fill"></div>
             </div>
+          </div>
 
-            <!-- Placeholder result banner shown upon simulated completion -->
-                        <!-- RICH BOTANICAL SCAN RESULT MODAL / EMBED -->
-            <div class="analysis-placeholder-result" id="analysis-placeholder-result" style="display: none; background: #FFFFFF; border-radius: 20px; padding: 2rem; border: 1.5px solid rgba(201,122,58,0.3); box-shadow: 0 15px 40px rgba(0,0,0,0.15); margin-top: 2rem;">
-              <!-- Header -->
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid rgba(201,122,58,0.2); padding-bottom: 1.25rem; margin-bottom: 1.5rem;">
-                <div>
-                  <div style="display: inline-flex; align-items: center; gap: 0.4rem; background: #EBF7F0; color: #15803D; padding: 0.35rem 0.85rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.5rem;">
-                    <i data-lucide="check-circle" style="width: 14px; height: 14px;"></i>
-                    <span>Identified with High Confidence</span>
+          <!-- D. RESULT CARD (SIBLING TO PROGRESS CARD SO IT RENDERS CLEANLY) -->
+          <div class="analysis-placeholder-result" id="analysis-placeholder-result" style="display: none; background: #FFFFFF; border-radius: 20px; padding: 1.75rem; border: 1.5px solid rgba(21,128,61,0.25); box-shadow: 0 12px 32px rgba(15,23,42,0.08); text-align: left; max-width: 100%; margin: 0;">
+            <!-- Engine / API Warning Notice (if offline fallback was used) -->
+            <div id="landing-engine-notice" style="display: none; background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; padding: 0.75rem 1rem; border-radius: 10px; font-size: 0.84rem; margin-bottom: 1.25rem; font-weight: 600;"></div>
+
+            <!-- Concise Header (Always Shown) -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid #E5E7EB; padding-bottom: 1.25rem; margin-bottom: 1.25rem;">
+              <div>
+                <div style="display: inline-flex; align-items: center; gap: 0.4rem; background: #DCFCE7; color: #15803D; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.5rem;">
+                  <i data-lucide="check-circle" style="width: 14px; height: 14px;"></i>
+                  <span id="result-specimen-type">Medicinal Leaf</span>
+                </div>
+                <h3 id="result-plant-name" style="color: #111827; font-size: 1.7rem; font-weight: 800; margin-bottom: 0.2rem;">Tulsi (Holy Basil)</h3>
+                <div id="result-plant-sci" style="color: #15803D; font-style: italic; font-size: 1.05rem; font-weight: 600;">Ocimum sanctum</div>
+                <div id="result-plant-family-line" style="color: #4B5563; font-size: 0.88rem; margin-top: 0.25rem; font-weight: 500;">Botanical Family: <span id="result-plant-family">Lamiaceae</span></div>
+              </div>
+              <div style="text-align: right; background: #F0FDF4; padding: 0.75rem 1.15rem; border-radius: 12px; border: 1px solid rgba(21,128,61,0.2);">
+                <div style="font-size: 0.75rem; color: #4B5563; font-weight: 700; text-transform: uppercase;">Confidence</div>
+                <div id="result-confidence-val" style="font-size: 1.6rem; font-weight: 800; color: #15803D;">98.4%</div>
+              </div>
+            </div>
+
+            <!-- Short Preview Summary (Always Shown) -->
+            <div style="background: #F8FAFC; padding: 1.1rem 1.25rem; border-radius: 12px; border: 1px solid #E2E8F0; margin-bottom: 1.25rem;">
+              <div style="font-size: 0.8rem; font-weight: 700; color: #15803D; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.35rem;">Quick Overview</div>
+              <p id="result-short-summary" style="color: #334155; font-size: 0.94rem; line-height: 1.6; margin: 0;">Identified medicinal specimen summary.</p>
+            </div>
+
+            <!-- LOGIN GATE MESSAGE FOR FULL INFORMATION (Shown when guest / not logged in) -->
+            <div id="landing-login-gate" style="background: linear-gradient(135deg, #F0FDF4 0%, #FFFBEB 100%); border: 1.5px solid rgba(21,128,61,0.28); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem;">
+              <div style="display: flex; align-items: flex-start; gap: 0.9rem; flex-wrap: wrap;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: #DCFCE7; color: #15803D; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <i data-lucide="lock" style="width: 22px; height: 22px;"></i>
+                </div>
+                <div style="flex: 1; min-width: 220px;">
+                  <h4 style="font-size: 1.08rem; font-weight: 800; color: #111827; margin: 0 0 0.35rem;">If you need total information, please login.</h4>
+                  <p style="font-size: 0.88rem; color: #4B5563; line-height: 1.55; margin: 0 0 1rem;">
+                    Sign in to unlock full clinical details: diseases &amp; conditions treated, exact therapeutic dosages (Swarasa, Kwath, Churna), regional Indian names, active phytochemicals, nutritional breakdown, and safety precautions.
+                  </p>
+                  <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-primary" id="landing-gate-login-btn" onclick="document.getElementById('nav-login-btn')?.click()">
+                      <i data-lucide="log-in" style="width: 16px; height: 16px;"></i>
+                      <span>Please Login for Total Information</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('nav-register-btn')?.click()">
+                      <span>Create Account</span>
+                    </button>
                   </div>
-                  <h3 id="result-plant-name" style="color: #2C1A0E; font-size: 1.8rem; font-weight: 800; margin-bottom: 0.2rem;">Tulsi (Holy Basil)</h3>
-                  <div id="result-plant-sci" style="color: #C97A3A; font-style: italic; font-size: 1.05rem; font-weight: 600;">Ocimum sanctum</div>
-                  <div id="result-plant-local" style="color: #6B3F1F; font-size: 0.9rem; margin-top: 0.25rem;">Local Names: Tulasi, Krishna Tulsi, Holy Basil</div>
-                </div>
-                <div style="text-align: right; background: #F8FAF9; padding: 0.8rem 1.2rem; border-radius: 12px; border: 1px solid rgba(46,179,105,0.2);">
-                  <div style="font-size: 0.8rem; color: #6B3F1F; font-weight: 600;">Confidence Score</div>
-                  <div id="result-confidence-val" style="font-size: 1.7rem; font-weight: 800; color: #15803D;">98.4%</div>
                 </div>
               </div>
+            </div>
 
-              <!-- Main Detail Cards Grid -->
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
-                <!-- Card 1: Family & Classification -->
-                <div style="background: #FDFBF8; padding: 1.2rem; border-radius: 14px; border: 1px solid rgba(201,122,58,0.15);">
-                  <div style="font-size: 0.85rem; font-weight: 700; color: #C97A3A; text-transform: uppercase; margin-bottom: 0.4rem;">Botanical Family</div>
-                  <div id="result-plant-family" style="font-weight: 600; color: #2C1A0E;">Lamiaceae (Mint Family)</div>
+            <!-- FULL CLINICAL / NUTRITIONAL DETAILS (Visible only after user logs in) -->
+            <div id="landing-full-clinical-details" style="display: none;">
+              <div id="result-plant-local" style="color: #4B5563; font-size: 0.9rem; margin-bottom: 1rem; font-weight: 600;"></div>
+
+              <!-- Nut Nutrition Stats Row (shown for Tree Nuts) -->
+              <div id="landing-nut-metrics" style="display: none; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem;">
+                <div style="background: #FFFBEB; padding: 0.85rem; border-radius: 12px; border: 1px solid #FDE68A; text-align: center;">
+                  <div style="font-size: 0.75rem; color: #92400E; font-weight: 700;">Calories</div>
+                  <div id="landing-nut-cal" style="font-size: 1.1rem; font-weight: 800; color: #111827;">-</div>
                 </div>
-
-                <!-- Card 2: Parts Used -->
-                <div style="background: #FDFBF8; padding: 1.2rem; border-radius: 14px; border: 1px solid rgba(201,122,58,0.15);">
-                  <div style="font-size: 0.85rem; font-weight: 700; color: #C97A3A; text-transform: uppercase; margin-bottom: 0.4rem;">Plant Parts Used</div>
-                  <div id="result-parts-used" style="font-weight: 600; color: #2C1A0E;">Leaves, Stems, Seeds</div>
+                <div style="background: #ECFDF5; padding: 0.85rem; border-radius: 12px; border: 1px solid #A7F3D0; text-align: center;">
+                  <div style="font-size: 0.75rem; color: #065F46; font-weight: 700;">Protein</div>
+                  <div id="landing-nut-protein" style="font-size: 1.1rem; font-weight: 800; color: #111827;">-</div>
                 </div>
-              </div>
-
-              <!-- Medicinal Properties Badges -->
-              <div style="margin-bottom: 1.5rem;">
-                <div style="font-size: 0.88rem; font-weight: 700; color: #2C1A0E; margin-bottom: 0.6rem;">Medicinal Properties</div>
-                <div id="result-properties-badges" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-                  <span style="background: rgba(201,122,58,0.12); color: #8B4513; padding: 0.35rem 0.75rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600;">Adaptogenic</span>
+                <div style="background: #EFF6FF; padding: 0.85rem; border-radius: 12px; border: 1px solid #BFDBFE; text-align: center;">
+                  <div style="font-size: 0.75rem; color: #1E40AF; font-weight: 700;">Healthy Fats</div>
+                  <div id="landing-nut-fat" style="font-size: 1.1rem; font-weight: 800; color: #111827;">-</div>
+                </div>
+                <div style="background: #F5F3FF; padding: 0.85rem; border-radius: 12px; border: 1px solid #DDD6FE; text-align: center;">
+                  <div style="font-size: 0.75rem; color: #5B21B6; font-weight: 700;">Dietary Fiber</div>
+                  <div id="landing-nut-fiber" style="font-size: 1.1rem; font-weight: 800; color: #111827;">-</div>
                 </div>
               </div>
 
-              <!-- Traditional Uses & Preparation -->
-              <div style="margin-bottom: 1.5rem; background: #FAF7F2; padding: 1.25rem; border-radius: 14px; border: 1px solid rgba(201,122,58,0.15);">
-                <div style="font-size: 0.92rem; font-weight: 700; color: #2C1A0E; margin-bottom: 0.4rem;">Traditional Medicinal Uses & Benefits</div>
-                <p id="result-traditional-uses" style="color: #6B3F1F; font-size: 0.92rem; line-height: 1.6; margin-bottom: 0.8rem;"></p>
-                
-                <div style="font-size: 0.92rem; font-weight: 700; color: #2C1A0E; margin-bottom: 0.4rem;">Traditional Preparation Methods</div>
-                <p id="result-preparation" style="color: #6B3F1F; font-size: 0.92rem; line-height: 1.6;"></p>
-              </div>
-
-              <!-- Precautions & Toxicity Warning -->
-              <div style="margin-bottom: 1.5rem; background: #FFF8F0; padding: 1.25rem; border-radius: 14px; border-left: 4px solid #C97A3A; border-top: 1px solid rgba(201,122,58,0.2); border-right: 1px solid rgba(201,122,58,0.2); border-bottom: 1px solid rgba(201,122,58,0.2);">
-                <div style="display: flex; align-items: center; gap: 0.5rem; color: #C97A3A; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.35rem;">
-                  <i data-lucide="shield-alert" style="width: 18px; height: 18px;"></i>
-                  <span>Safety Precautions & Known Warnings</span>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                <div style="background: #F8FAFC; padding: 1rem; border-radius: 12px; border: 1px solid #E2E8F0;">
+                  <div style="font-size: 0.78rem; font-weight: 700; color: #15803D; text-transform: uppercase; margin-bottom: 0.3rem;">Parts Used</div>
+                  <div id="result-parts-used" style="font-weight: 600; color: #111827; font-size: 0.92rem;">Leaves, Stems, Seeds</div>
                 </div>
-                <p id="result-precautions" style="color: #8B4513; font-size: 0.9rem; line-height: 1.55; margin-bottom: 0.5rem;"></p>
-                <div id="result-toxicity" style="color: #A0522D; font-size: 0.85rem; font-weight: 600;"></div>
+                <div style="background: #F8FAFC; padding: 1rem; border-radius: 12px; border: 1px solid #E2E8F0;">
+                  <div style="font-size: 0.78rem; font-weight: 700; color: #15803D; text-transform: uppercase; margin-bottom: 0.3rem;">Medicinal Properties</div>
+                  <div id="result-properties-badges" style="display: flex; flex-wrap: wrap; gap: 0.4rem;"></div>
+                </div>
               </div>
 
-              <!-- Medical Disclaimer (Required by Guidelines) -->
-              <div style="background: #F8FAF9; padding: 1rem 1.25rem; border-radius: 12px; border: 1px solid rgba(46,179,105,0.2); margin-bottom: 1.75rem;">
-                <div style="font-size: 0.82rem; font-weight: 700; color: #15803D; margin-bottom: 0.25rem; text-transform: uppercase;">Medical Disclaimer</div>
-                <p style="font-size: 0.8rem; color: #4A6B56; line-height: 1.5; margin: 0;">
-                  MedLeaf provides botanical information and educational summaries of traditional medicinal uses. Image predictions may be incorrect, and this information is not a medical diagnosis or treatment recommendation. Do not consume, prepare, or apply an unidentified plant based solely on an AI prediction. Consult a qualified healthcare professional before using medicinal plants.
-                </p>
+              <div style="margin-bottom: 1.25rem; background: #F8FAFC; padding: 1.15rem; border-radius: 12px; border: 1px solid #E2E8F0;">
+                <div style="font-size: 0.88rem; font-weight: 700; color: #111827; margin-bottom: 0.35rem;">Traditional Uses &amp; Benefits</div>
+                <p id="result-traditional-uses" style="color: #475569; font-size: 0.9rem; line-height: 1.6; margin-bottom: 0.75rem;"></p>
+
+                <div style="font-size: 0.88rem; font-weight: 700; color: #111827; margin-bottom: 0.35rem;">Preparation Methods &amp; Dosage</div>
+                <p id="result-preparation" style="color: #475569; font-size: 0.9rem; line-height: 1.6; margin: 0;"></p>
               </div>
 
-              <!-- Action Buttons -->
-              <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                <button type="button" class="btn btn-secondary" id="save-favorite-btn" style="background: #FAF5EF; border-color: rgba(201,122,58,0.35); color: #6B3F1F;">
-                  <i data-lucide="heart" style="width: 16px; height: 16px; color: #C97A3A;"></i>
-                  <span id="fav-btn-label">Save to Favorites</span>
-                </button>
-                <a href="/dashboard/" class="btn btn-secondary" style="background: #FAF5EF; border-color: rgba(201,122,58,0.35); color: #6B3F1F;">
-                  <i data-lucide="list" style="width: 16px; height: 16px;"></i>
-                  <span>View in Dashboard</span>
-                </a>
-                <button type="button" class="btn btn-primary" id="reanalyze-btn">
-                  <i data-lucide="rotate-ccw" style="width: 16px; height: 16px;"></i>
-                  <span>Scan Another Leaf</span>
-                </button>
+              <div style="margin-bottom: 1.25rem; background: #FFFBEB; padding: 1.1rem; border-radius: 12px; border-left: 4px solid #D97706;">
+                <div style="display: flex; align-items: center; gap: 0.45rem; color: #B45309; font-weight: 700; font-size: 0.9rem; margin-bottom: 0.3rem;">
+                  <i data-lucide="shield-alert" style="width: 17px; height: 17px;"></i>
+                  <span>Safety Precautions &amp; Warnings</span>
+                </div>
+                <p id="result-precautions" style="color: #78350F; font-size: 0.88rem; line-height: 1.5; margin-bottom: 0.35rem;"></p>
+                <div id="result-toxicity" style="color: #92400E; font-size: 0.82rem; font-weight: 600;"></div>
               </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary" id="save-favorite-btn" style="display: none;">
+                <i data-lucide="heart" style="width: 16px; height: 16px; color: #E11D48;"></i>
+                <span id="fav-btn-label">Save to Favorites</span>
+              </button>
+              <a href="/dashboard/" class="btn btn-secondary" id="landing-dashboard-link" style="display: none;">
+                <i data-lucide="layout-dashboard" style="width: 16px; height: 16px; color: #15803D;"></i>
+                <span>Open Full Dashboard</span>
+              </a>
+              <button type="button" class="btn btn-primary" id="reanalyze-btn">
+                <i data-lucide="rotate-ccw" style="width: 16px; height: 16px;"></i>
+                <span>Scan Another Specimen</span>
+              </button>
             </div>
           </div>
         </div>
@@ -396,7 +441,7 @@
       <div class="container">
         <div class="section-header">
           <span class="section-tag">Process Overview</span>
-          <h2 class="section-title">How Meadleaf Works</h2>
+          <h2 class="section-title">How MedLeaf Works</h2>
           <p class="section-subtitle">A seamless end-to-end pathway from raw leaf capture to verified botanical identification.</p>
         </div>
 
@@ -648,7 +693,7 @@
 
         <div class="plants-model-note">
           <i data-lucide="info" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
-          <span>Species shown are UI placeholders representing target classes in the upcoming deep-learning recognition dataset.</span>
+          <span>Powered by Google Gemini 3.5 Flash Vision &amp; MobileNetV2 across 164 medicinal plant species and 10 superfood nut classes.</span>
         </div>
       </div>
     </section>
@@ -662,9 +707,10 @@
           <div class="cta-banner-glow"></div>
           <div class="cta-banner-content">
             <h2 class="cta-title">Have a Plant to Identify?</h2>
-            <p class="cta-subtitle">Let Meadleaf help you discover whatÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s growing around you.</p>
+            <p class="cta-subtitle">Let MedLeaf help you discover what's growing around you.</p>
             <a href="#upload-section" class="btn cta-banner-btn">
-              <span>ÃƒÂ°Ã…Â¸Ã…â€™Ã‚Â¿ Identify a Plant</span>
+              <i data-lucide="leaf" style="width: 18px; height: 18px;"></i>
+              <span>Identify a Plant</span>
             </a>
           </div>
         </div>
@@ -693,14 +739,14 @@
           <li><a href="#upload-section" class="footer-link">Identify Plant</a></li>
           <li><a href="#plants-section" class="footer-link">Medicinal Plants</a></li>
           <li><a href="#about-section" class="footer-link">About</a></li>
-          <li><a href="javascript:void(0)" onclick="alert('Login portal will be available in the upcoming project phase.')" class="footer-link">Login</a></li>
+          <li><a href="javascript:void(0)" onclick="document.getElementById('nav-login-btn')?.click()" class="footer-link">Login</a></li>
         </ul>
       </div>
 
       <div class="footer-bottom">
-        <div>&copy; 2026 Meadleaf. Final Year Project.</div>
-        <div style="font-size: 0.8rem; color: rgba(255, 255, 255, 0.4);">
-          Deep Learning & Botanical Vision Research
+        <div>&copy; 2026 MedLeaf AI. Botanical Recognition &amp; Pharmacognosy Platform.</div>
+        <div style="font-size: 0.8rem; color: #94A3B8;">
+          Deep Learning &amp; Botanical Vision Research
         </div>
       </div>
     </div>
@@ -745,9 +791,9 @@
       <div style="border-radius: var(--radius-md); overflow: hidden; aspect-ratio: 16/10; margin-bottom: 1.25rem;">
         <img id="plant-modal-img" src="" alt="Botanical Plant" style="width: 100%; height: 100%; object-fit: cover;" />
       </div>
-      <h3 id="plant-modal-title" style="font-size: 1.4rem; color: var(--primary-deep); margin-bottom: 0.2rem;">Plant Title</h3>
-      <div id="plant-modal-sci" style="font-style: italic; color: var(--primary-base); font-weight: 500; font-size: 0.95rem; margin-bottom: 1rem;">Binomial name</div>
-      <p id="plant-modal-desc" style="font-size: 0.92rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">Plant description...</p>
+      <h3 id="plant-modal-title" style="font-size: 1.4rem; color: #111827; margin-bottom: 0.2rem;">Plant Title</h3>
+      <div id="plant-modal-sci" style="font-style: italic; color: #15803D; font-weight: 600; font-size: 0.95rem; margin-bottom: 1rem;">Binomial name</div>
+      <p id="plant-modal-desc" style="font-size: 0.92rem; color: #4B5563; line-height: 1.6; margin-bottom: 1.5rem;">Plant description...</p>
       <div style="display: flex; justify-content: flex-end;">
         <a href="#upload-section" class="btn btn-primary" onclick="document.getElementById('plant-modal').classList.remove('active')">
           <i data-lucide="scan" style="width: 16px; height: 16px;"></i>
@@ -789,6 +835,16 @@
           <input type="text" id="auth-name" placeholder="Dr. Jane Botanist" style="width: 100%; padding: 0.75rem 1rem; border: 1.5px solid rgba(201, 122, 58, 0.25); border-radius: 10px; outline: none; font-size: 0.9rem;" />
         </div>
 
+        <div id="auth-role-group" style="display: none;">
+          <label style="display: block; font-size: 0.82rem; font-weight: 600; color: #2C1A0E; margin-bottom: 0.4rem;">Account Role & Access Level</label>
+          <select id="auth-role" style="width: 100%; padding: 0.75rem 1rem; border: 1.5px solid rgba(201, 122, 58, 0.25); border-radius: 10px; outline: none; font-size: 0.9rem; background: #FFFFFF; color: #2C1A0E; cursor: pointer;">
+            <option value="user" selected>🌱 Plant Explorer (General User)</option>
+            <option value="botanist">🔬 Botanical Researcher (Taxonomist)</option>
+            <option value="practitioner">⚕️ Clinical Herbalist (Ayurvedic Practitioner)</option>
+            <option value="admin">👑 System Administrator (Full Access)</option>
+          </select>
+        </div>
+
         <div>
           <label style="display: block; font-size: 0.82rem; font-weight: 600; color: #2C1A0E; margin-bottom: 0.4rem;">Email Address</label>
           <input type="email" id="auth-email" required placeholder="you@domain.com" style="width: 100%; padding: 0.75rem 1rem; border: 1.5px solid rgba(201, 122, 58, 0.25); border-radius: 10px; outline: none; font-size: 0.9rem;" />
@@ -796,7 +852,7 @@
 
         <div>
           <label style="display: block; font-size: 0.82rem; font-weight: 600; color: #2C1A0E; margin-bottom: 0.4rem;">Password</label>
-          <input type="password" id="auth-password" required placeholder="ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢" style="width: 100%; padding: 0.75rem 1rem; border: 1.5px solid rgba(201, 122, 58, 0.25); border-radius: 10px; outline: none; font-size: 0.9rem;" />
+          <input type="password" id="auth-password" required placeholder="••••••••" style="width: 100%; padding: 0.75rem 1rem; border: 1.5px solid rgba(201, 122, 58, 0.25); border-radius: 10px; outline: none; font-size: 0.9rem;" />
         </div>
 
         <button type="submit" id="auth-submit-btn" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.9rem; font-size: 1rem; margin-top: 0.5rem;">
