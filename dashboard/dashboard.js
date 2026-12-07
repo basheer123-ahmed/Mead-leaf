@@ -937,6 +937,8 @@ window.handleLeafFileSelected = async function(inputEl) {
   if (finalScanThumb) finalScanThumb.src = objectUrl;
 
   // Switch to Loading state
+  const plantInvalidBanner = document.getElementById('plant-invalid-banner');
+  if (plantInvalidBanner) plantInvalidBanner.style.display = 'none';
   if (dropZone) dropZone.style.display = 'none';
   if (cameraZone) cameraZone.style.display = 'none';
   if (resultCard) resultCard.style.display = 'none';
@@ -1016,8 +1018,8 @@ window.handleLeafFileSelected = async function(inputEl) {
         }
         if (engineEl) {
           engineEl.textContent = isOfflineAuthError
-            ? 'Offline Model (Gemini Key Invalid - Update in Admin)'
-            : (data.engine || 'Google Gemini 3.5 Flash Vision');
+            ? 'Offline Model (Update Key in Admin)'
+            : (data.engine || 'MedLeaf Vision AI');
           engineEl.style.background = isOfflineAuthError ? '#FEF3C7' : '#E0E7FF';
           engineEl.style.color = isOfflineAuthError ? '#B45309' : '#3730A3';
         }
@@ -1084,8 +1086,19 @@ window.handleLeafFileSelected = async function(inputEl) {
       updateCounters();
       if (window.lucide) window.lucide.createIcons();
     } else {
-      alert('Recognition engine could not identify this leaf specimen.');
       window.resetPlantScanner();
+      const errBanner = document.getElementById('plant-invalid-banner');
+      const errMsg = document.getElementById('plant-invalid-msg');
+      const txt = (data && data.message)
+        ? `${data.message}${data.detectedSubject ? ` (Detected: ${data.detectedSubject})` : ''}`
+        : 'Please upload a correct image (Medicinal Plant, Tree Nut, or Plant Seed only).';
+      if (errMsg) errMsg.textContent = txt;
+      if (errBanner) {
+        errBanner.style.display = 'block';
+        errBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        alert(txt);
+      }
     }
 
   } catch (err) {
@@ -1198,6 +1211,8 @@ function setupNutScanner() {
     };
     reader.readAsDataURL(file);
 
+    const nutInvalidBanner = document.getElementById('nut-invalid-banner');
+    if (nutInvalidBanner) nutInvalidBanner.style.display = 'none';
     dropZone.style.display = 'none';
     if (previewCard) previewCard.style.display = 'block';
     if (resultCard) resultCard.style.display = 'none';
@@ -1261,14 +1276,54 @@ function setupNutScanner() {
           const p = data.prediction;
           if (resultCard) {
             resultCard.style.display = 'block';
+            const isSeed = (p.specimenType || p.category || '').toLowerCase().includes('seed');
+            const typeBadgeEl = document.getElementById('nut-result-type-badge');
+            const engineEl = document.getElementById('nut-result-engine');
+            const famEl = document.getElementById('nut-result-family');
+            const locEl = document.getElementById('nut-result-local');
+            const condEl = document.getElementById('nut-result-conditions');
+            const usesEl = document.getElementById('nut-result-medicinal-uses');
+            const prepEl = document.getElementById('nut-result-preparation');
+            const servEl = document.getElementById('nut-result-serving');
+            const compEl = document.getElementById('nut-result-compounds');
+            const algTitleEl = document.getElementById('nut-allergen-title');
+
+            if (typeBadgeEl) {
+              typeBadgeEl.textContent = isSeed ? 'Plant Seed / Botanical Kernel' : 'Tree Nut / Superfood';
+              typeBadgeEl.className = `pill-status ${isSeed ? 'pill-green' : 'pill-amber'}`;
+            }
+            if (engineEl) engineEl.textContent = data.engine || 'MedLeaf Vision AI';
             if (document.getElementById('nut-result-name')) document.getElementById('nut-result-name').textContent = p.commonName;
             if (document.getElementById('nut-result-sci')) document.getElementById('nut-result-sci').textContent = p.scientificName;
+            if (famEl) famEl.textContent = `Botanical Family: ${p.botanicalFamily || 'Verified Classification'}${p.parentPlant ? ` • Parent Plant: ${p.parentPlant}` : ''}`;
+            if (locEl) locEl.textContent = `Regional Names: ${p.localNames || 'Verified Specimen'}`;
             if (document.getElementById('nut-result-conf')) document.getElementById('nut-result-conf').textContent = `${(data.confidenceScore * 100).toFixed(1)}%`;
-            if (document.getElementById('nut-cal')) document.getElementById('nut-cal').textContent = p.calories;
-            if (document.getElementById('nut-protein')) document.getElementById('nut-protein').textContent = p.protein;
-            if (document.getElementById('nut-fat')) document.getElementById('nut-fat').textContent = p.healthyFats;
-            if (document.getElementById('nut-fiber')) document.getElementById('nut-fiber').textContent = p.dietaryFiber;
-            if (document.getElementById('nut-allergen-desc')) document.getElementById('nut-allergen-desc').textContent = p.allergenWarning;
+            if (document.getElementById('nut-cal')) document.getElementById('nut-cal').textContent = p.calories || '—';
+            if (document.getElementById('nut-protein')) document.getElementById('nut-protein').textContent = p.protein || '—';
+            if (document.getElementById('nut-fat')) document.getElementById('nut-fat').textContent = p.healthyFats || '—';
+            if (document.getElementById('nut-fiber')) document.getElementById('nut-fiber').textContent = p.dietaryFiber || '—';
+
+            if (condEl) {
+              const conds = Array.isArray(p.medicalConditionsTreated) && p.medicalConditionsTreated.length
+                ? p.medicalConditionsTreated
+                : ['Digestive & Metabolic Support', 'Antioxidant Cellular Defense', 'Cardiovascular Wellness', 'Traditional Botanical Care'];
+              condEl.innerHTML = conds.map(c =>
+                `<span style="background: #DCFCE7; color: #15803D; padding: 0.35rem 0.8rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700; border: 1px solid rgba(34,197,94,0.3);">✓ ${c}</span>`
+              ).join('');
+            }
+            if (usesEl) usesEl.textContent = p.traditionalUses || p.healthBenefits || p.description || 'Verified medicinal and nutritional benefits.';
+            if (prepEl) prepEl.textContent = p.preparationMethods || 'Prepare via soaking, warm herbal infusion, or standardized daily culinary/medicinal dose.';
+            if (servEl) servEl.textContent = p.dailyServing || 'Follow traditional or practitioner-recommended daily quantity.';
+            if (compEl) {
+              const comps = Array.isArray(p.activePhytochemicals) && p.activePhytochemicals.length
+                ? p.activePhytochemicals
+                : (Array.isArray(p.medicinalProperties) ? p.medicinalProperties : ['Polyphenols', 'Bioactive Lipids', 'Essential Micronutrients']);
+              compEl.innerHTML = comps.map(cp =>
+                `<span style="background: #E0F2FE; color: #0369A1; padding: 0.3rem 0.75rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; border: 1px solid rgba(2,132,199,0.25);">${cp}</span>`
+              ).join('');
+            }
+            if (algTitleEl) algTitleEl.textContent = isSeed ? 'Seed Safety & Contraindication Notice' : 'Tree Nut Allergen & Safety Warning';
+            if (document.getElementById('nut-allergen-desc')) document.getElementById('nut-allergen-desc').textContent = p.allergenWarning || 'Use recommended culinary/medicinal amounts only.';
             resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
 
@@ -1286,8 +1341,19 @@ function setupNutScanner() {
           updateCounters();
           if (window.lucide) window.lucide.createIcons();
         } else {
-          alert('Could not classify nut specimen.');
           window.resetNutScanner();
+          const errBanner = document.getElementById('nut-invalid-banner');
+          const errMsg = document.getElementById('nut-invalid-msg');
+          const txt = (data && data.message)
+            ? `${data.message}${data.detectedSubject ? ` (Detected: ${data.detectedSubject})` : ''}`
+            : 'Please upload a correct image (Medicinal Plant, Tree Nut, or Plant Seed only).';
+          if (errMsg) errMsg.textContent = txt;
+          if (errBanner) {
+            errBanner.style.display = 'block';
+            errBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } else {
+            alert(txt);
+          }
         }
       } catch (err) {
         console.error('Nut inference error:', err);
@@ -1937,13 +2003,13 @@ async function checkAiEngineHealth() {
         adminMsg.innerHTML = `<span style="color:#B45309;font-weight:700;">Gemini API Key Invalid / Disabled (${h.geminiError || 'HTTP 401'}). Paste a valid Google AI Studio key below to enable live vision across all scans.</span>`;
       }
     } else if (h.geminiStatus === 'online') {
-      if (chipText) chipText.textContent = 'Gemini Vision AI Online';
+      if (chipText) chipText.textContent = 'MedLeaf AI Online';
       if (dot) dot.style.background = '#22C55E';
       if (adminMsg) {
         adminMsg.innerHTML = `<span style="color:#15803D;font-weight:700;">Live Google Gemini Vision AI is Active & Connected.</span>`;
       }
     } else {
-      if (chipText) chipText.textContent = 'Gemini Vision AI Ready';
+      if (chipText) chipText.textContent = 'MedLeaf AI Ready';
       if (adminMsg) {
         adminMsg.textContent = 'Status: Gemini Vision AI Ready (will verify key on first image inference).';
       }

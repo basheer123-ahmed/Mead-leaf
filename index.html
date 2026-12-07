@@ -226,6 +226,17 @@
           <input type="file" id="plant-file-input" class="hidden-file-input" accept="image/png, image/jpeg, image/jpg, image/webp" />
           <input type="file" id="plant-camera-input" class="hidden-file-input" accept="image/*" capture="environment" />
 
+          <!-- Non-Botanical Image Rejection Banner -->
+          <div id="landing-invalid-banner" style="display: none; background: #FEF2F2; border: 1.5px solid #FCA5A5; color: #991B1B; border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; text-align: left;">
+            <div style="display: flex; align-items: center; gap: 0.55rem; font-weight: 800; font-size: 0.95rem; color: #B91C1C; margin-bottom: 0.25rem;">
+              <i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i>
+              <span>Invalid Image — Please Upload a Correct Image</span>
+            </div>
+            <div id="landing-invalid-msg" style="font-size: 0.86rem; line-height: 1.45;">
+              Only medicinal plants, leaves, tree nuts, or plant seeds are supported by MedLeaf AI.
+            </div>
+          </div>
+
           <!-- A. IDLE DROPZONE STATE -->
           <div class="upload-dropzone" id="upload-dropzone">
             <div class="upload-icon-circle">
@@ -497,17 +508,17 @@
         <div class="section-header">
           <span class="section-tag">Core Capabilities</span>
           <h2 class="section-title">Built for Real-World Botanical & Clinical Intelligence</h2>
-          <p class="section-subtitle">Bridging traditional Ayurvedic pharmacognosy with Google Gemini Vision AI and real-time medical insights.</p>
+          <p class="section-subtitle">Bridging traditional Ayurvedic pharmacognosy with MedLeaf Vision AI and real-time medical insights.</p>
         </div>
 
         <div class="features-grid">
-          <!-- Feature 1: Gemini Vision AI -->
+          <!-- Feature 1: MedLeaf Vision AI -->
           <div class="feature-card">
             <div class="feature-icon-box">
               <i data-lucide="brain-circuit"></i>
             </div>
-            <h3 class="feature-title">Gemini Vision AI Engine</h3>
-            <p class="feature-desc">Dual multi-modal neural network analyzing intricate leaf venation, lamina margins, and botanical morphology with 98.4%+ recognition accuracy.</p>
+            <h3 class="feature-title">MedLeaf Vision AI Engine</h3>
+            <p class="feature-desc">Deep multi-modal botanical intelligence analyzing intricate leaf venation, seed morphology, and nut kernels across thousands of species.</p>
           </div>
 
           <!-- Feature 2: Clinical Indications -->
@@ -693,7 +704,7 @@
 
         <div class="plants-model-note">
           <i data-lucide="info" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
-          <span>Powered by Google Gemini 3.5 Flash Vision &amp; MobileNetV2 across 164 medicinal plant species and 10 superfood nut classes.</span>
+          <span>Powered by MedLeaf Vision AI across medicinal plants, tree nuts, and botanical seeds.</span>
         </div>
       </div>
     </section>

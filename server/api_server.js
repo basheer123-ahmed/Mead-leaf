@@ -128,17 +128,27 @@ async function analyzeLeafWithGeminiVision(base64Image, mimeType = 'image/jpeg',
   }
 
   const promptText = `You are an expert botanical taxonomist, agricultural botanist, and clinical Ayurvedic pharmacognosy specialist.
-Analyze this uploaded image carefully. It may be ANY ONE of:
-1. A Medicinal Plant / Leaf / Herb / Flower / Root (e.g., Tulsi, Neem, Aloe Vera, Ashwagandha, Brahmi, Mint, Moringa, Amla, etc.)
-2. A Tree Nut / Dry Fruit (e.g., Almond, Cashew, Walnut, Pistachio, Hazelnut, Brazil Nut, Coconut, Macadamia, Pecan, Pine Nut, Peanut, Date, Raisin, etc.)
-3. A Plant Seed / Botanical Seed / Ayurvedic Seed (e.g., Neem seed, Tulsi/Sabja seed, Moringa seed, Castor seed, Amla seed, Fenugreek/Methi seed, Kalonji/Black seed, Flaxseed, Chia seed, Pumpkin seed, Papaya seed, Pomegranate seed, Mango kernel, Betel nut/Areca seed, etc.)
+STEP 1 (STRICT BOTANICAL VALIDATION): First inspect carefully whether this image genuinely shows a REAL medicinal plant, leaf, herb, flower, root, tree nut, dry fruit, culinary spice seed, or plant seed.
+If the image does NOT show a plant, leaf, herb, tree nut, dry fruit, or botanical seed (for example: a human/selfie, animal, car/vehicle, electronics/laptop/phone, UI screenshot, text document, furniture, cooked meal, building, cartoon, clothes, or unrelated everyday object), respond STRICTLY with this JSON and DO NOT guess a plant or nut:
+{
+  "identified": false,
+  "isBotanical": false,
+  "detectedSubject": "short 2-4 word description of what is actually in the photo",
+  "reason": "Please upload a correct image (Medicinal Plant, Tree Nut, or Plant Seed only)."
+}
 
-Identify the EXACT specimen visible in the photo with high precision. Set "specimenType" to "Plant Seed" if it is a plant seed/grain/kernel, "Tree Nut" if it is a tree nut/dry fruit, or "Medicinal Leaf" if it is a plant/leaf/herb. If it is a seed or nut from a medicinal tree/plant, name its parent plant in "parentPlant".
+STEP 2 (ONLY IF IT IS A REAL PLANT, LEAF, NUT, OR SEED): It may be ANY ONE of:
+1. A Medicinal Plant / Leaf / Herb / Flower / Root (e.g., Tulsi, Neem, Olive, Aloe Vera, Ashwagandha, Brahmi, Mint, Moringa, Amla, etc.)
+2. A Tree Nut / Dry Fruit (e.g., Almond, Cashew, Walnut, Pistachio, Hazelnut, Brazil Nut, Coconut, Macadamia, Pecan, Pine Nut, Peanut, Date, Raisin, etc.)
+3. A Plant Seed / Botanical Seed / Spice Seed (e.g., Black Peppercorn, Neem seed, Tulsi/Sabja seed, Moringa seed, Castor seed, Amla seed, Fenugreek/Methi seed, Kalonji/Black seed, Flaxseed, Chia seed, Pumpkin seed, Papaya seed, Pomegranate seed, etc.)
+
+Identify the EXACT specimen visible in the photo with high precision. Set "specimenType" to "Plant Seed" if it is a plant/spice seed/grain/kernel, "Tree Nut" if it is a tree nut/dry fruit, or "Medicinal Leaf" if it is a plant/leaf/herb. If it is a seed or nut from a medicinal tree/plant, name its parent plant in "parentPlant".
 Provide an in-depth botanical & nutritional/clinical report.
 
 Respond strictly in valid JSON format with this exact structure:
 {
   "identified": true,
+  "isBotanical": true,
   "specimenType": "Medicinal Leaf or Tree Nut or Plant Seed",
   "parentPlant": "Parent botanical plant species if nut/seed (or null)",
   "commonName": "Common Name (e.g. Tulsi / Holy Basil OR Almonds OR Neem Seed)",
@@ -176,25 +186,47 @@ Respond strictly in valid JSON format with this exact structure:
 }
 
 async function analyzeNutWithGeminiVision(base64Image, mimeType = 'image/jpeg', overrideKey = null, focusKind = 'nut') {
-  const promptText = `You are an expert agricultural botanist and clinical pharmacognosy specialist focusing on tree nuts, dry fruits, AND medicinal plant seeds.
-Analyze this image carefully and identify the exact specimen (${focusKind === 'seed' ? 'plant seed, Ayurvedic seed, oilseed, fruit seed, or botanical kernel such as Neem seed, Tulsi/Sabja seed, Moringa seed, Castor seed, Amla seed, Methi, Kalonji, Flax, Chia, Pumpkin, Sesame, etc.' : 'tree nut, dry fruit, or botanical seed such as almonds, brazil nuts, cashews, coconut, hazelnuts, macadamia, pecans, pine nuts, pistachios, walnuts, peanuts, moringa seed, tulsi seed, neem seed, flaxseed, chia seed, pumpkin seed, etc.'}).
-Set "specimenType" strictly to "Plant Seed" for plant seeds or "Tree Nut" for tree nuts/dry fruits.
+  const promptText = `You are an expert agricultural botanist and clinical pharmacognosy specialist focusing on tree nuts, dry fruits, spices, AND medicinal plant seeds.
+STEP 1 (STRICT BOTANICAL VALIDATION): First inspect whether this image genuinely shows a REAL tree nut, dry fruit, culinary spice seed, plant seed, or botanical leaf/plant.
+If the image is NOT a nut, seed, dry fruit, or botanical plant (for example: a person/selfie, car, laptop/phone, screenshot, furniture, document, animal, cooked meal, or random unrelated object), respond STRICTLY with this JSON and DO NOT guess:
+{
+  "identified": false,
+  "isBotanical": false,
+  "detectedSubject": "short 2-4 word description of what is actually in the photo",
+  "reason": "Please upload a correct image (Medicinal Plant, Tree Nut, or Plant Seed only)."
+}
+
+STEP 2 (ONLY IF IT IS A REAL NUT, SEED, DRY FRUIT, OR PLANT): Identify the exact specimen (${focusKind === 'seed' ? 'plant seed, spice seed, Ayurvedic seed, oilseed, fruit seed, or botanical kernel such as Neem seed, Tulsi/Sabja seed, Black Peppercorn, Moringa seed, Castor seed, Amla seed, Methi, Kalonji, Flax, Chia, Pumpkin, Sesame, etc.' : 'tree nut, dry fruit, spice kernel, or botanical seed such as almonds, brazil nuts, cashews, coconut, hazelnuts, macadamia, pecans, pine nuts, pistachios, walnuts, peanuts, black peppercorn, moringa seed, tulsi seed, neem seed, flaxseed, chia seed, pumpkin seed, etc.'}).
+Set "specimenType" strictly to "Plant Seed" for plant/spice seeds, "Tree Nut" for tree nuts/dry fruits, or "Medicinal Leaf" if a plant leaf was scanned.
+Provide full nutritional AND clinical medicinal uses, Ayurvedic applications, bioactive phytochemicals, and preparation/serving guidance.
 Respond strictly in valid JSON format with this exact structure:
 {
   "identified": true,
-  "specimenType": "Tree Nut or Plant Seed",
+  "isBotanical": true,
+  "specimenType": "Tree Nut or Plant Seed or Medicinal Leaf",
   "parentPlant": "Parent botanical plant name if applicable",
-  "commonName": "Common Name (e.g. Almond OR Neem Seed OR Tulsi Seed)",
-  "scientificName": "Scientific Name (e.g. Prunus dulcis OR Azadirachta indica)",
-  "botanicalFamily": "Botanical Family (e.g. Rosaceae OR Meliaceae)",
-  "localNames": "Hindi: ..., Telugu: ..., Tamil: ...",
+  "commonName": "Common Name (e.g. Almond OR Black Peppercorn OR Neem Seed)",
+  "scientificName": "Scientific Name (e.g. Prunus dulcis OR Piper nigrum)",
+  "botanicalFamily": "Botanical Family (e.g. Rosaceae OR Piperaceae)",
+  "localNames": "Hindi: ..., Telugu: ..., Tamil: ..., Sanskrit: ...",
   "confidenceScore": 0.98,
-  "calories": "579 kcal",
-  "protein": "21.2 g",
-  "healthyFats": "49.9 g",
-  "dietaryFiber": "12.5 g",
-  "allergenWarning": "Specific allergen warning or seed consumption safety caution.",
-  "healthBenefits": "Key health benefits, phytochemical profile, and traditional botanical uses.",
+  "calories": "251 kcal",
+  "protein": "10.4 g",
+  "healthyFats": "3.3 g",
+  "dietaryFiber": "25.3 g",
+  "medicalConditionsTreated": [
+    "Condition or therapeutic use 1",
+    "Condition or therapeutic use 2",
+    "Condition or therapeutic use 3",
+    "Condition or therapeutic use 4"
+  ],
+  "medicinalProperties": ["Property 1", "Property 2", "Property 3", "Property 4"],
+  "activePhytochemicals": ["Compound 1", "Compound 2", "Compound 3"],
+  "traditionalUses": "Detailed traditional medicinal, Ayurvedic, and therapeutic uses of this nut or seed.",
+  "preparationMethods": "How to prepare or consume it medicinally (decoction, soaked, warm water/honey, cold-pressed oil, etc.).",
+  "dailyServing": "Safe recommended daily amount/dosage (e.g. 1-2 grams powdered / 4-6 peppercorns / 28g kernels).",
+  "allergenWarning": "Specific allergen warning or gastric/toxicity safety caution.",
+  "healthBenefits": "Key health benefits, medicinal actions, and nutritional value.",
   "storageRecommendation": "Keep in an airtight container in a cool, dry place."
 }`;
   return await callGeminiVision(promptText, base64Image, mimeType, overrideKey);
@@ -1341,6 +1373,16 @@ export async function handleRequest(req, res) {
       }
     }
 
+    if (geminiResult && (geminiResult.identified === false || geminiResult.isBotanical === false)) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        success: false,
+        invalidSpecimen: true,
+        detectedSubject: geminiResult.detectedSubject || 'Non-botanical subject',
+        message: 'Please upload a correct image (Medicinal Plant, Tree Nut, or Plant Seed only).'
+      }));
+    }
+
     let plant = null;
     let specimenTypeLabel = 'Medicinal Leaf';
     let engineUsed = 'MedLeaf Neural MLP Classifier (Offline Trained)';
@@ -1348,7 +1390,7 @@ export async function handleRequest(req, res) {
     let topCandidates = [];
 
     if (geminiResult && geminiResult.commonName) {
-      engineUsed = 'Google Gemini 3.5 Flash Vision';
+      engineUsed = 'MedLeaf Vision AI';
       confidenceScore = geminiResult.confidenceScore || 0.985;
       const gemType = (geminiResult.specimenType || '').toLowerCase();
       const isSeed = gemType.includes('seed') || scanMode === 'seed';
@@ -1632,6 +1674,16 @@ export async function handleRequest(req, res) {
       }
     }
 
+    if (geminiResult && (geminiResult.identified === false || geminiResult.isBotanical === false)) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        success: false,
+        invalidSpecimen: true,
+        detectedSubject: geminiResult.detectedSubject || 'Non-botanical subject',
+        message: 'Please upload a correct image (Medicinal Plant, Tree Nut, or Plant Seed only).'
+      }));
+    }
+
     const nutKeys = Object.keys(nutProfiles);
     let matchedNutKey = null;
     let matchedSeedKey = null;
@@ -1685,7 +1737,7 @@ export async function handleRequest(req, res) {
       success: true,
       status: 'completed',
       scanId: `scan-${Date.now()}`,
-      engine: geminiResult ? 'Google Gemini 3.5 Flash Vision' : (mlpNutRanked ? 'MedLeaf Neural MLP Classifier (Offline Trained)' : 'MedLeaf Visual Matcher (Offline Dataset Mode)'),
+      engine: geminiResult ? 'MedLeaf Vision AI' : (mlpNutRanked ? 'MedLeaf Neural MLP Classifier (Offline Trained)' : 'MedLeaf Visual Matcher (Offline Dataset Mode)'),
       geminiStatus: geminiResult ? 'online' : lastGeminiStatus,
       geminiError: geminiResult ? null : lastGeminiError,
       confidenceScore: finalConf,
@@ -1698,15 +1750,35 @@ export async function handleRequest(req, res) {
         commonName: (geminiResult && geminiResult.commonName) || (isSeedResp ? seedFallback.name : nutFallback.name),
         scientificName: (geminiResult && geminiResult.scientificName) || (isSeedResp ? seedFallback.scientificName : nutFallback.scientificName),
         botanicalFamily: (geminiResult && geminiResult.botanicalFamily) || (isSeedResp ? seedFallback.botanicalFamily : 'Tree Nut / Seed Family'),
+        localNames: (geminiResult && geminiResult.localNames) || (isSeedResp ? (seedFallback.localNames || 'Botanical Seed') : 'Tree Nut / Superfood Kernel'),
+        parentPlant: (geminiResult && geminiResult.parentPlant) || (isSeedResp ? seedFallback.parentPlant : null),
         category: isSeedResp ? 'Plant Seed' : 'Tree Nut',
         specimenType: isSeedResp ? 'Plant Seed' : 'Tree Nut',
         calories: (geminiResult && geminiResult.calories) || (isSeedResp ? seedFallback.calories : nutFallback.calories),
         protein: (geminiResult && geminiResult.protein) || (isSeedResp ? seedFallback.protein : nutFallback.protein),
         healthyFats: (geminiResult && geminiResult.healthyFats) || (isSeedResp ? seedFallback.healthyFats : nutFallback.healthyFats),
         dietaryFiber: (geminiResult && geminiResult.dietaryFiber) || (isSeedResp ? seedFallback.dietaryFiber : nutFallback.dietaryFiber),
+        medicalConditionsTreated: (geminiResult && geminiResult.medicalConditionsTreated) || (isSeedResp
+          ? [
+              `Therapeutic & Ayurvedic Remedies (${seedFallback.parentPlant || 'Botanical Seed'})`,
+              'Antioxidant & Anti-inflammatory Support',
+              'Digestive & Metabolic Regulation',
+              'Targeted Dermal or Internal Preparation'
+            ]
+          : [
+              'Cardiovascular Wellness & Lipid Balance',
+              'Metabolic & Glycemic Support',
+              'Neurocognitive & Cellular Nutrition',
+              'Antioxidant & Micronutrient Support'
+            ]),
+        medicinalProperties: (geminiResult && geminiResult.medicinalProperties) || (isSeedResp ? (seedFallback.medicinalProperties || ['Phytochemical Seed', 'Medicinal Extract']) : ['Cardioprotective', 'Nutrient-Dense', 'Antioxidant', 'Healthy Lipids']),
+        activePhytochemicals: (geminiResult && geminiResult.activePhytochemicals) || (isSeedResp ? (seedFallback.activePhytochemicals || ['Bioactive Alkaloids', 'Polyphenols', 'Fixed Oils']) : ['Vitamin E (Tocopherols)', 'Polyphenols', 'Monounsaturated Fatty Acids', 'Magnesium']),
+        traditionalUses: (geminiResult && (geminiResult.traditionalUses || geminiResult.healthBenefits)) || (isSeedResp ? seedFallback.description : nutFallback.description),
+        preparationMethods: (geminiResult && geminiResult.preparationMethods) || (isSeedResp ? (seedFallback.preparationMethods || 'Prepare via soaking, decoction, or standardized powder/oil.') : 'Consume raw, overnight-soaked for bioavailability, or lightly dry-roasted.'),
+        dailyServing: (geminiResult && geminiResult.dailyServing) || (isSeedResp ? 'Follow seed-specific dose carefully (consult safety notes below).' : '28g (1 oz) standard daily serving'),
         allergenWarning: (geminiResult && geminiResult.allergenWarning) || (isSeedResp ? seedFallback.allergenWarning : nutFallback.allergenWarning),
-        description: (geminiResult && geminiResult.healthBenefits) || (isSeedResp ? seedFallback.description : nutFallback.description),
-        healthBenefits: (geminiResult && geminiResult.healthBenefits) || 'High nutrient density, essential fatty acids, and cardioprotective properties.'
+        description: (geminiResult && (geminiResult.traditionalUses || geminiResult.healthBenefits)) || (isSeedResp ? seedFallback.description : nutFallback.description),
+        healthBenefits: (geminiResult && (geminiResult.healthBenefits || geminiResult.traditionalUses)) || 'High nutrient density, bioactive phytochemicals, and therapeutic health benefits.'
       }
     };
 

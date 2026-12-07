@@ -998,7 +998,7 @@
               Welcome back, <span id="welcome-user-name">Botanist</span>!
             </h1>
             <p style="font-size: 0.95rem; color: #D1FAE5; margin-bottom: 1.5rem; max-width: 600px; line-height: 1.5;">
-              Identify medicinal plants and natural superfoods using multimodal Google Gemini Vision AI and deep MobileNet CNN models.
+              Identify medicinal plants, tree nuts, and botanical seeds with deep MedLeaf AI recognition and Ayurvedic clinical monographs.
             </p>
             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
               <button class="btn btn-primary" onclick="switchTab('tab-plant-scan')" style="background: #FFFFFF; color: #15803D; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
@@ -1101,7 +1101,7 @@
             </div>
             <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.35rem; letter-spacing: -0.02em;">Medicinal Leaf Identifier</h2>
             <p style="color: var(--slate-600); font-size: 0.95rem; margin: 0 auto; max-width: 580px;">
-              Upload a photograph or use your live camera to scan medicinal leaves with multi-modal Gemini Vision AI.
+              Upload a photograph or use your live camera to identify medicinal plants, leaves, and seeds with MedLeaf AI.
             </p>
           </div>
 
@@ -1172,6 +1172,17 @@
             </div>
           </div>
 
+          <!-- Invalid Image Alert Banner (Plants) -->
+          <div id="plant-invalid-banner" style="display: none; background: #FEF2F2; border: 1.5px solid #FCA5A5; color: #991B1B; border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.55rem; font-weight: 800; font-size: 0.95rem; color: #B91C1C; margin-bottom: 0.2rem;">
+              <i data-lucide="alert-triangle" style="width: 18px; height: 18px;"></i>
+              <span>Invalid Image — Please Upload a Correct Image</span>
+            </div>
+            <div id="plant-invalid-msg" style="font-size: 0.86rem; line-height: 1.45;">
+              Only medicinal plants, leaves, tree nuts, or plant seeds are supported.
+            </div>
+          </div>
+
           <!-- Upload Zone with Drag-and-Drop & Direct Click -->
           <div id="plant-upload-zone" class="upload-zone-clean" onclick="document.getElementById('plant-file-dash').click()">
             <input type="file" id="plant-file-dash" accept="image/*" style="display: none;" onchange="window.handleLeafFileSelected(this)" />
@@ -1189,8 +1200,8 @@
           <div id="plant-loading-card" style="display: none; background: #FFFFFF; border-radius: 20px; border: 1px solid var(--slate-200); padding: 2.5rem; text-align: center; margin-top: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.04);">
             <img id="plant-loading-thumb" src="" alt="Specimen Preview" style="width: 110px; height: 110px; object-fit: cover; border-radius: 14px; border: 2px solid var(--primary); margin: 0 auto 1.25rem; display: block; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" />
             <div style="width: 44px; height: 44px; border: 4px solid #EBF7F0; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem;"></div>
-            <h4 style="font-size: 1.25rem; font-weight: 800; color: var(--slate-900); margin-bottom: 0.35rem;">Analyzing Specimen with Gemini Vision AI...</h4>
-            <p id="plant-loading-text" style="color: var(--slate-600); font-size: 0.9rem; max-width: 500px; margin: 0 auto;">Identifying botanical taxonomy, clinical medical uses, and therapeutic dosages...</p>
+            <h4 style="font-size: 1.25rem; font-weight: 800; color: var(--slate-900); margin-bottom: 0.35rem;">Scanning Specimen &amp; Extracting Features...</h4>
+            <p id="plant-loading-text" style="color: var(--slate-600); font-size: 0.9rem; max-width: 500px; margin: 0 auto;">Matching leaf venation, active compounds, and traditional medicinal uses...</p>
             <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
           </div>
 
@@ -1203,7 +1214,7 @@
               <div style="flex: 1; min-width: 250px;">
                 <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap;">
                   <span id="plant-result-verified-badge" class="pill-status pill-green">Verified Botanical Match</span>
-                  <span id="plant-result-engine" class="pill-status" style="background: #E0E7FF; color: #3730A3;">Google Gemini 3.5 Flash Vision</span>
+                  <span id="plant-result-engine" class="pill-status" style="background: #E0E7FF; color: #3730A3;">MedLeaf Vision AI</span>
                 </div>
                 <div id="plant-offline-alert" style="display: none; margin: 0.4rem 0 0.65rem; padding: 0.65rem 0.85rem; background: #FFFBEB; border: 1px solid #F59E0B; border-radius: 10px; font-size: 0.82rem; color: #92400E; line-height: 1.45;">
                   <strong>Live Gemini Vision AI is Offline (HTTP 401 API Key Disabled):</strong> Accurate identification of outdoor plant branches, wild leaves, and seeds requires a working <code>AIza...</code> Gemini API key in <strong>Admin Console</strong>. Offline mode only approximates against 40 studio single-leaf dataset classes.
@@ -1386,6 +1397,17 @@
             </div>
           </div>
 
+          <!-- Invalid Image Alert Banner (Nuts & Seeds) -->
+          <div id="nut-invalid-banner" style="display: none; background: #FEF2F2; border: 1.5px solid #FCA5A5; color: #991B1B; border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.55rem; font-weight: 800; font-size: 0.95rem; color: #B91C1C; margin-bottom: 0.2rem;">
+              <i data-lucide="alert-triangle" style="width: 18px; height: 18px;"></i>
+              <span>Invalid Image — Please Upload a Correct Image</span>
+            </div>
+            <div id="nut-invalid-msg" style="font-size: 0.86rem; line-height: 1.45;">
+              Only medicinal plants, tree nuts, or plant seeds are supported.
+            </div>
+          </div>
+
           <div id="nut-upload-zone" class="upload-zone-clean" style="border-color: rgba(201,122,58,0.4);">
             <input type="file" id="nut-file-dash" accept="image/*" style="display: none;" />
             <div style="width: 68px; height: 68px; border-radius: 50%; background: #FEF3C7; color: #B45309; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem;">
@@ -1406,7 +1428,7 @@
                   <span>Nut/Seed Image Loaded</span>
                 </div>
                 <div id="nut-preview-filename" style="font-size: 1.2rem; font-weight: 800; color: var(--slate-900); word-break: break-all;">nut_sample.jpg</div>
-                <div id="nut-preview-filesize" style="font-size: 0.85rem; color: var(--slate-600); margin-top: 0.2rem;">Ready for CNN & Gemini AI analysis</div>
+                <div id="nut-preview-filesize" style="font-size: 0.85rem; color: var(--slate-600); margin-top: 0.2rem;">Ready for MedLeaf AI analysis</div>
                 <div style="display: flex; gap: 0.75rem; margin-top: 1.25rem; flex-wrap: wrap;">
                   <button type="button" class="btn btn-primary" id="btn-execute-nut-analysis" style="background: #C97A3A; border-color: #C97A3A;">
                     <i data-lucide="scan" style="width: 18px; height: 18px;"></i>
@@ -1430,15 +1452,20 @@
 
           <!-- Preview & Result Area -->
           <div id="nut-scan-result-card" style="display: none; background: #FFFFFF; border-radius: 20px; border: 1px solid var(--slate-200); padding: 2rem; margin-top: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.06);">
-            <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.5rem;">
-              <img id="nut-preview-img" src="" alt="Scanned Nut" style="width: 140px; height: 140px; object-fit: cover; border-radius: 14px; border: 2px solid #E5E7EB;" />
-              <div style="flex: 1;">
-                <span class="pill-status pill-amber" style="margin-bottom: 0.5rem;">100% MobileNet CNN Match</span>
-                <h3 id="nut-result-name" style="font-size: 1.6rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.2rem;">Almond</h3>
-                <div id="nut-result-sci" style="font-style: italic; color: #C97A3A; font-weight: 600; font-size: 1rem; margin-bottom: 0.5rem;">Prunus dulcis</div>
+            <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--slate-200);">
+              <img id="nut-preview-img" src="" alt="Scanned Nut or Seed" style="width: 140px; height: 140px; object-fit: cover; border-radius: 14px; border: 2px solid #E5E7EB;" />
+              <div style="flex: 1; min-width: 240px;">
+                <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.45rem; flex-wrap: wrap;">
+                  <span id="nut-result-type-badge" class="pill-status pill-amber">Verified Specimen</span>
+                  <span id="nut-result-engine" class="pill-status" style="background: #E0E7FF; color: #3730A3;">MedLeaf Vision AI</span>
+                </div>
+                <h3 id="nut-result-name" style="font-size: 1.7rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.2rem;">Almond</h3>
+                <div id="nut-result-sci" style="font-style: italic; color: #C97A3A; font-weight: 700; font-size: 1.05rem; margin-bottom: 0.35rem;">Prunus dulcis</div>
+                <div id="nut-result-family" style="font-size: 0.86rem; color: var(--slate-600); font-weight: 600; margin-bottom: 0.25rem;">Botanical Family: Rosaceae</div>
+                <div id="nut-result-local" style="font-size: 0.86rem; color: var(--slate-700); margin-bottom: 0.45rem;">Regional Names: Verified Botanical Specimen</div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
                   <span style="font-size: 0.85rem; color: var(--slate-600);">Confidence:</span>
-                  <span id="nut-result-conf" style="font-weight: 800; color: var(--primary); font-size: 1.1rem;">98.5%</span>
+                  <span id="nut-result-conf" style="font-weight: 800; color: var(--primary); font-size: 1.15rem;">98.5%</span>
                 </div>
               </div>
             </div>
@@ -1463,11 +1490,45 @@
               </div>
             </div>
 
-            <!-- Allergen & Storage Warning -->
+            <!-- Medicinal Uses & Therapeutic Conditions -->
+            <div style="margin-bottom: 1.35rem;">
+              <div style="font-weight: 800; color: var(--slate-900); font-size: 1rem; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.45rem;">
+                <i data-lucide="activity" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                <span>Medicinal Uses &amp; Health Conditions</span>
+              </div>
+              <div id="nut-result-conditions" style="display: flex; flex-wrap: wrap; gap: 0.5rem;"></div>
+            </div>
+
+            <!-- Traditional Medicinal Benefits, Serving & Preparation -->
+            <div style="background: #F0FDF4; border: 1px solid rgba(34,197,94,0.28); border-radius: 14px; padding: 1.2rem; margin-bottom: 1.25rem;">
+              <div style="font-weight: 800; color: #15803D; font-size: 0.95rem; margin-bottom: 0.4rem;">Medicinal Benefits, Dosage &amp; Preparation</div>
+              <p id="nut-result-medicinal-uses" style="font-size: 0.9rem; color: #14532D; line-height: 1.6; margin: 0 0 0.65rem;"></p>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem;">
+                <div style="background: #FFFFFF; border-radius: 10px; padding: 0.85rem; border: 1px solid rgba(34,197,94,0.2);">
+                  <div style="font-size: 0.72rem; font-weight: 800; color: #15803D; text-transform: uppercase; margin-bottom: 0.25rem;">Preparation Method</div>
+                  <div id="nut-result-preparation" style="font-size: 0.84rem; color: var(--slate-700); line-height: 1.45;"></div>
+                </div>
+                <div style="background: #FFFFFF; border-radius: 10px; padding: 0.85rem; border: 1px solid rgba(34,197,94,0.2);">
+                  <div style="font-size: 0.72rem; font-weight: 800; color: #B45309; text-transform: uppercase; margin-bottom: 0.25rem;">Recommended Daily Serving</div>
+                  <div id="nut-result-serving" style="font-size: 0.84rem; color: var(--slate-700); line-height: 1.45;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Bioactive Phytochemicals -->
+            <div style="margin-bottom: 1.35rem;">
+              <div style="font-weight: 800; color: var(--slate-900); font-size: 0.95rem; margin-bottom: 0.55rem; display: flex; align-items: center; gap: 0.45rem;">
+                <i data-lucide="dna" style="width: 17px; height: 17px; color: #0284C7;"></i>
+                <span>Active Bioactive Compounds</span>
+              </div>
+              <div id="nut-result-compounds" style="display: flex; flex-wrap: wrap; gap: 0.5rem;"></div>
+            </div>
+
+            <!-- Allergen & Safety Warning -->
             <div style="background: #FEF2F2; padding: 1.15rem; border-radius: 12px; border: 1px solid rgba(239,68,68,0.2); margin-bottom: 1.5rem;">
               <div style="display: flex; align-items: center; gap: 0.5rem; color: #DC2626; font-weight: 700; font-size: 0.9rem; margin-bottom: 0.35rem;">
                 <i data-lucide="alert-triangle" style="width: 16px; height: 16px;"></i>
-                <span>Tree Nut Allergen Warning</span>
+                <span id="nut-allergen-title">Safety &amp; Allergen Warning</span>
               </div>
               <p id="nut-allergen-desc" style="font-size: 0.85rem; color: #991B1B; line-height: 1.5; margin: 0;">
                 Tree nut allergen alert. Individuals with tree nut sensitivities or oral allergy syndrome should avoid contact.
@@ -1479,7 +1540,7 @@
                 <i data-lucide="heart" style="width: 16px; height: 16px; color: #E11D48;"></i>
                 <span>Save to Favorites</span>
               </button>
-              <button class="btn btn-primary" onclick="resetNutScanner()" style="background: #C97A3A; border-color: #C97A3A;">Scan Another Nut</button>
+              <button class="btn btn-primary" onclick="resetNutScanner()" style="background: #C97A3A; border-color: #C97A3A;">Scan Another Specimen</button>
             </div>
           </div>
         </div>

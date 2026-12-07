@@ -366,10 +366,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (fileSizeDisplay) {
         const sizeInMb = (file.size / (1024 * 1024)).toFixed(2);
-        fileSizeDisplay.textContent = `${sizeInMb} MB • Ready for Gemini AI Inference`;
+        fileSizeDisplay.textContent = `${sizeInMb} MB • Ready for MedLeaf AI Recognition`;
       }
 
       // Switch views
+      const invalidBanner = document.getElementById('landing-invalid-banner');
+      if (invalidBanner) invalidBanner.style.display = 'none';
       if (uploadIdleState) uploadIdleState.style.display = 'none';
       if (analysisProgressCard) analysisProgressCard.style.display = 'none';
       if (placeholderResult) placeholderResult.style.display = 'none';
@@ -478,8 +480,19 @@ document.addEventListener('DOMContentLoaded', () => {
           if (data && data.success && data.prediction) {
             displayPredictionResults(data);
           } else {
-            alert('Recognition engine could not confidently identify the specimen. Please ensure it is clearly visible and in focus.');
             resetUploadState();
+            const invalidBanner = document.getElementById('landing-invalid-banner');
+            const invalidMsg = document.getElementById('landing-invalid-msg');
+            const errText = (data && data.message)
+              ? `${data.message}${data.detectedSubject ? ` (Detected: ${data.detectedSubject})` : ''}`
+              : 'Please upload a correct image (Medicinal Plant, Tree Nut, or Plant Seed only).';
+            if (invalidMsg) invalidMsg.textContent = errText;
+            if (invalidBanner) {
+              invalidBanner.style.display = 'block';
+              invalidBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+              alert(errText);
+            }
           }
         }, 350);
       } catch (err) {
