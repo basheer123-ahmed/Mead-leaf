@@ -34,94 +34,161 @@ window.extractImageFeaturesAndCompress = function(file, maxWidth = 1024, maxHeig
         let visualStats = null;
         let visualFeatures = null;
         try {
-          const sampleSize = 32;
+          const S = 48;
           const sCanvas = document.createElement('canvas');
-          sCanvas.width = sampleSize;
-          sCanvas.height = sampleSize;
+          sCanvas.width = S;
+          sCanvas.height = S;
           const sCtx = sCanvas.getContext('2d');
-          sCtx.drawImage(canvas, 0, 0, sampleSize, sampleSize);
-          const px = sCtx.getImageData(0, 0, sampleSize, sampleSize).data;
+          sCtx.drawImage(canvas, 0, 0, S, S);
+          const px = sCtx.getImageData(0, 0, S, S).data;
 
-          let greenCount = 0;
-          let warmBrownCount = 0;
-          const total = sampleSize * sampleSize;
-          for (let i = 0; i < px.length; i += 4) {
-            const r = px[i], g = px[i + 1], b = px[i + 2];
-            if (g > r * 1.04 && g > b * 1.06 && g > 35) greenCount++;
-            else if (r >= g && g >= b && r > 65 && (r - b) > 15) warmBrownCount++;
+          const lum = new Float64Array(S * S);
+          for (let i = 0; i < S * S; i++) {
+            const p = i * 4;
+            lum[i] = (0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2]) / 255;
           }
 
-          const vec = new Array(63).fill(0);
-          let idx = 0;
-          for (let by = 0; by < 4; by++) {
-            for (let bx = 0; bx < 4; bx++) {
-              let sr = 0, sg = 0, sb = 0;
-              for (let dy = 0; dy < 8; dy++) {
-                for (let dx = 0; dx < 8; dx++) {
-                  const pIdx = ((by * 8 + dy) * 32 + (bx * 8 + dx)) * 4;
-                  sr += px[pIdx];
-                  sg += px[pIdx + 1];
-                  sb += px[pIdx + 2];
-                }
-              }
-              vec[idx++] = Number((sr / (64 * 255)).toFixed(3));
-              vec[idx++] = Number((sg / (64 * 255)).toFixed(3));
-              vec[idx++] = Number((sb / (64 * 255)).toFixed(3));
-            }
-          }
+          const vec = new Array(64).fill(0);
+          const hueBins = new Array(12).fill(0);
+          const svBins = new Array(8).fill(0);
+          const grayHist = new Array(8).fill(0);
+          let hueTotal = 0, cR = 0, cG = 0, cB = 0, cR2 = 0, cG2 = 0, cB2 = 0;
+          let mR = 0, mG = 0, mB = 0, inR = 0, inG = 0, inB = 0;
+          let innerN = 0, ringN = 0, borderLum = 0, borderSat = 0, borderN = 0;
+          let greenC = 0, deepGreenC = 0, yellowGreenC = 0;
+          let warmBrownC = 0, russetC = 0, creamC = 0, darkC = 0;
+          let satSum = 0, hueCos = 0, hueSin = 0;
+          const roiN = 1296;
 
-          let cr = 0, cg = 0, cb = 0;
-          let darkSeedCount = 0;
-          let creamIvoryCount = 0;
-          let satSum = 0, valSum = 0;
-          const hueBins = [0, 0, 0, 0, 0, 0];
-
-          for (let y = 8; y < 24; y++) {
-            for (let x = 8; x < 24; x++) {
-              const pIdx = (y * 32 + x) * 4;
-              const r = px[pIdx], g = px[pIdx + 1], b = px[pIdx + 2];
-              cr += r; cg += g; cb += b;
-              if ((r + g + b) < 195) darkSeedCount++;
-              if (r > 170 && g > 145 && b > 95 && Math.abs(r - g) < 45) creamIvoryCount++;
-
+          for (let y = 0; y < S; y++) {
+            for (let x = 0; x < S; x++) {
+              const i = y * S + x;
+              const p = i * 4;
+              const r = px[p], g = px[p + 1], b = px[p + 2];
               const rf = r / 255, gf = g / 255, bf = b / 255;
-              const max = Math.max(rf, gf, bf);
-              const min = Math.min(rf, gf, bf);
-              const delta = max - min;
-              const sat = max <= 0.0001 ? 0 : delta / max;
-              satSum += sat;
-              valSum += max;
+              const mx = Math.max(rf, gf, bf);
+              const mn = Math.min(rf, gf, bf);
+              const dl = mx - mn;
+              const sat = mx <= 0.0001 ? 0 : dl / mx;
+              const val = mx;
 
-              if (sat > 0.15 && delta > 0.0001) {
+              if (y < 6 || y >= 42 || x < 6 || x >= 42) {
+                borderLum += lum[i];
+                borderSat += sat;
+                borderN++;
+                continue;
+              }
+
+              cR += rf; cG += gf; cB += bf;
+              cR2 += rf * rf; cG2 += gf * gf; cB2 += bf * bf;
+
+              if (y >= 16 && y < 32 && x >= 16 && x < 32) {
+                inR += rf; inG += gf; inB += bf;
+                innerN++;
+              } else {
+                mR += rf; mG += gf; mB += bf;
+                ringN++;
+              }
+
+              satSum += sat;
+              grayHist[Math.min(7, Math.max(0, Math.floor(lum[i] * 8)))]++;
+              const satGrp = sat > 0.30 ? 1 : 0;
+              const valGrp = Math.min(3, Math.max(0, Math.floor(val * 4)));
+              svBins[satGrp * 4 + valGrp]++;
+
+              if (g > r * 1.04 && g > b * 1.06 && g > 35) {
+                greenC++;
+                if (g < 110 && r < 95) deepGreenC++;
+                if (r > g * 0.72) yellowGreenC++;
+              }
+              if (r >= g && g >= b && r > 65 && (r - b) > 15) {
+                warmBrownC++;
+                if (r > 130 && g < 105 && b < 75) russetC++;
+              }
+              if (r > 165 && g > 140 && b > 90 && Math.abs(r - g) < 48) creamC++;
+              if ((r + g + b) < 195) darkC++;
+
+              if (sat > 0.12 && val > 0.08 && dl > 0.0001) {
                 let hue = 0;
-                if (max === rf) hue = 60 * (((gf - bf) / delta) % 6);
-                else if (max === gf) hue = 60 * (((bf - rf) / delta) + 2);
-                else hue = 60 * (((rf - gf) / delta) + 4);
+                if (mx === rf) hue = 60 * (((gf - bf) / dl) % 6);
+                else if (mx === gf) hue = 60 * (((bf - rf) / dl) + 2);
+                else hue = 60 * (((rf - gf) / dl) + 4);
                 if (hue < 0) hue += 360;
-                const bin = Math.min(5, Math.max(0, Math.floor(hue / 60)));
-                hueBins[bin]++;
+                const hBin = Math.min(11, Math.max(0, Math.floor(hue / 30)));
+                hueBins[hBin]++;
+                hueTotal++;
+                const rad = (hue * Math.PI) / 180;
+                hueCos += sat * Math.cos(rad);
+                hueSin += sat * Math.sin(rad);
               }
             }
           }
 
-          vec[48] = Number((cr / (256 * 255)).toFixed(3));
-          vec[49] = Number((cg / (256 * 255)).toFixed(3));
-          vec[50] = Number((cb / (256 * 255)).toFixed(3));
-          vec[51] = Number((greenCount / total).toFixed(3));
-          vec[52] = Number((warmBrownCount / total).toFixed(3));
-          vec[53] = Number((darkSeedCount / 256).toFixed(3));
-          vec[54] = Number((creamIvoryCount / 256).toFixed(3));
-          vec[55] = Number((satSum / 256).toFixed(3));
-          vec[56] = Number((valSum / 256).toFixed(3));
-          for (let hb = 0; hb < 6; hb++) {
-            vec[57 + hb] = Number((hueBins[hb] / 256).toFixed(3));
+          for (let i = 0; i < 12; i++) vec[i] = Number((hueTotal > 0 ? hueBins[i] / hueTotal : 0).toFixed(4));
+          for (let i = 0; i < 8; i++) vec[12 + i] = Number((svBins[i] / roiN).toFixed(4));
+          vec[20] = Number((inR / Math.max(1, innerN)).toFixed(4));
+          vec[21] = Number((inG / Math.max(1, innerN)).toFixed(4));
+          vec[22] = Number((inB / Math.max(1, innerN)).toFixed(4));
+          vec[23] = Number((mR / Math.max(1, ringN)).toFixed(4));
+          vec[24] = Number((mG / Math.max(1, ringN)).toFixed(4));
+          vec[25] = Number((mB / Math.max(1, ringN)).toFixed(4));
+          const meanR = cR / roiN, meanG = cG / roiN, meanB = cB / roiN;
+          vec[26] = Number(Math.sqrt(Math.max(0, cR2 / roiN - meanR * meanR)).toFixed(4));
+          vec[27] = Number(Math.sqrt(Math.max(0, cG2 / roiN - meanG * meanG)).toFixed(4));
+          vec[28] = Number(Math.sqrt(Math.max(0, cB2 / roiN - meanB * meanB)).toFixed(4));
+          for (let i = 0; i < 8; i++) vec[29 + i] = Number((grayHist[i] / roiN).toFixed(4));
+
+          const gradHist = new Array(8).fill(0);
+          const dirHist = new Array(4).fill(0);
+          let lapSum = 0, fgVsBorder = 0, edgeCount = 0, gN = 0;
+          const meanBorderLum = borderLum / Math.max(1, borderN);
+          const meanBorderSat = borderSat / Math.max(1, borderN);
+          const meanRoiLum = 0.299 * meanR + 0.587 * meanG + 0.114 * meanB;
+
+          for (let y = 7; y < 41; y++) {
+            for (let x = 7; x < 41; x++) {
+              const l = (yy, xx) => lum[yy * S + xx];
+              const gx = (-l(y - 1, x - 1) - 2 * l(y, x - 1) - l(y + 1, x - 1)) + (l(y - 1, x + 1) + 2 * l(y, x + 1) + l(y + 1, x + 1));
+              const gy = (-l(y - 1, x - 1) - 2 * l(y - 1, x) - l(y - 1, x + 1)) + (l(y + 1, x - 1) + 2 * l(y + 1, x) + l(y + 1, x + 1));
+              const mag = Math.min(1.5, Math.sqrt(gx * gx + gy * gy)) / 1.5;
+              const lap = Math.abs(4 * l(y, x) - l(y - 1, x) - l(y + 1, x) - l(y, x - 1) - l(y, x + 1));
+              lapSum += lap;
+              if (Math.abs(l(y, x) - meanBorderLum) > 0.12) fgVsBorder++;
+              gradHist[Math.min(7, Math.max(0, Math.floor(mag * 8)))]++;
+              if (mag > 0.12) {
+                edgeCount++;
+                let ang = (Math.atan2(gy, gx) * 180) / Math.PI;
+                if (ang < 0) ang += 180;
+                dirHist[Math.min(3, Math.max(0, Math.floor(ang / 45)))]++;
+              }
+              gN++;
+            }
           }
+
+          for (let i = 0; i < 8; i++) vec[37 + i] = Number((gradHist[i] / gN).toFixed(4));
+          for (let i = 0; i < 4; i++) vec[45 + i] = Number((dirHist[i] / Math.max(1, edgeCount)).toFixed(4));
+          vec[49] = Number(Math.abs(meanRoiLum - meanBorderLum).toFixed(4));
+          vec[50] = Number(Math.abs((satSum / roiN) - meanBorderSat).toFixed(4));
+          vec[51] = Number((fgVsBorder / gN).toFixed(4));
+          vec[52] = Number((satSum / roiN).toFixed(4));
+          vec[53] = Number((greenC / roiN).toFixed(4));
+          vec[54] = Number((deepGreenC / roiN).toFixed(4));
+          vec[55] = Number((yellowGreenC / roiN).toFixed(4));
+          vec[56] = Number((warmBrownC / roiN).toFixed(4));
+          vec[57] = Number((russetC / roiN).toFixed(4));
+          vec[58] = Number((creamC / roiN).toFixed(4));
+          vec[59] = Number((darkC / roiN).toFixed(4));
+          vec[60] = Number((edgeCount / gN).toFixed(4));
+          vec[61] = Number(Math.min(1, (lapSum / gN) * 3).toFixed(4));
+          vec[62] = Number((hueTotal > 0 ? (hueCos / roiN) * 0.5 + 0.5 : 0.5).toFixed(4));
+          vec[63] = Number((hueTotal > 0 ? (hueSin / roiN) * 0.5 + 0.5 : 0.5).toFixed(4));
+
           visualFeatures = vec;
           visualStats = {
-            greenRatio: vec[51],
-            warmBrownRatio: vec[52],
-            darkSeedRatio: vec[53],
-            creamIvoryRatio: vec[54]
+            greenRatio: vec[53],
+            warmBrownRatio: vec[56],
+            darkSeedRatio: vec[59],
+            creamIvoryRatio: vec[58]
           };
         } catch (err) {}
 
@@ -892,7 +959,7 @@ window.handleLeafFileSelected = async function(inputEl) {
       },
       body: JSON.stringify({
         userId: currentUser.id,
-        scanMode: 'auto',
+        scanMode: 'plant',
         visualStats: extracted ? extracted.visualStats : null,
         visualFeatures: extracted ? extracted.visualFeatures : null,
         fileName: file.name,
@@ -919,6 +986,8 @@ window.handleLeafFileSelected = async function(inputEl) {
         const familyEl = document.getElementById('plant-result-family');
         const localEl = document.getElementById('plant-result-local');
         const confEl = document.getElementById('plant-result-conf');
+        const badgeEl = document.getElementById('plant-result-verified-badge');
+        const offlineAlertEl = document.getElementById('plant-offline-alert');
         const engineEl = document.getElementById('plant-result-engine');
         const descEl = document.getElementById('plant-result-desc');
         const safetyEl = document.getElementById('plant-result-precautions');
@@ -930,8 +999,34 @@ window.handleLeafFileSelected = async function(inputEl) {
         if (familyEl && p.botanicalFamily) familyEl.textContent = `Botanical Family: ${p.botanicalFamily}`;
         if (localEl && p.localNames) localEl.textContent = `Regional Names: ${p.localNames}`;
         if (confEl) confEl.textContent = `${(data.confidenceScore * 100).toFixed(1)}%`;
-        if (engineEl) engineEl.textContent = data.engine || 'Google Gemini 3.5 Flash Vision';
-        if (descEl) descEl.textContent = p.traditionalUses || p.potentialHealthBenefits || 'Verified botanical specimen.';
+        const isOfflineAuthError = data.geminiStatus === 'auth_error';
+        if (badgeEl) {
+          if (isOfflineAuthError) {
+            badgeEl.textContent = (data.confidenceScore || 0) < 0.55 ? 'Low-Confidence Offline Guess' : 'Offline Dataset Match';
+            badgeEl.style.background = '#FEF3C7';
+            badgeEl.style.color = '#92400E';
+          } else {
+            badgeEl.textContent = 'Verified Botanical Match';
+            badgeEl.style.background = '#DCFCE7';
+            badgeEl.style.color = '#15803D';
+          }
+        }
+        if (offlineAlertEl) {
+          offlineAlertEl.style.display = isOfflineAuthError ? 'block' : 'none';
+        }
+        if (engineEl) {
+          engineEl.textContent = isOfflineAuthError
+            ? 'Offline Model (Gemini Key Invalid - Update in Admin)'
+            : (data.engine || 'Google Gemini 3.5 Flash Vision');
+          engineEl.style.background = isOfflineAuthError ? '#FEF3C7' : '#E0E7FF';
+          engineEl.style.color = isOfflineAuthError ? '#B45309' : '#3730A3';
+        }
+        if (descEl) {
+          const topHint = Array.isArray(data.topCandidates) && data.topCandidates.length > 1
+            ? ` (Closest visual candidates: ${data.topCandidates.map(c => `${c.name} ${Math.round((c.confidence || 0) * 100)}%`).join(' · ')})`
+            : '';
+          descEl.textContent = (p.traditionalUses || p.potentialHealthBenefits || 'Verified botanical specimen.') + topHint;
+        }
         if (safetyEl) safetyEl.textContent = p.precautions || 'Consult a healthcare practitioner before medicinal preparation.';
 
         // Render Medical Conditions & Diseases Treated
@@ -1869,9 +1964,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const msgEl = document.getElementById('admin-gemini-status-msg');
       if (msgEl) msgEl.textContent = 'Validating Gemini API Key...';
       try {
+        const token = localStorage.getItem('medleaf_token') || '';
         const res = await fetch(`${API_BASE}/api/admin/gemini-key`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-user-id': currentUser.id,
+            'x-user-role': currentUser.role,
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          },
           body: JSON.stringify({ apiKey })
         });
         const data = await res.json();

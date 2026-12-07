@@ -1202,8 +1202,11 @@
               <img id="plant-preview-img" src="" alt="Scanned Leaf" style="width: 140px; height: 140px; object-fit: cover; border-radius: 14px; border: 2px solid var(--primary); box-shadow: 0 6px 15px rgba(0,0,0,0.1);" />
               <div style="flex: 1; min-width: 250px;">
                 <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap;">
-                  <span class="pill-status pill-green">Verified Botanical Match</span>
+                  <span id="plant-result-verified-badge" class="pill-status pill-green">Verified Botanical Match</span>
                   <span id="plant-result-engine" class="pill-status" style="background: #E0E7FF; color: #3730A3;">Google Gemini 3.5 Flash Vision</span>
+                </div>
+                <div id="plant-offline-alert" style="display: none; margin: 0.4rem 0 0.65rem; padding: 0.65rem 0.85rem; background: #FFFBEB; border: 1px solid #F59E0B; border-radius: 10px; font-size: 0.82rem; color: #92400E; line-height: 1.45;">
+                  <strong>Live Gemini Vision AI is Offline (HTTP 401 API Key Disabled):</strong> Accurate identification of outdoor plant branches, wild leaves, and seeds requires a working <code>AIza...</code> Gemini API key in <strong>Admin Console</strong>. Offline mode only approximates against 40 studio single-leaf dataset classes.
                 </div>
                 <h3 id="plant-result-name" style="font-size: 1.85rem; font-weight: 800; color: var(--slate-900); margin: 0 0 0.2rem;">Tulsi (Holy Basil)</h3>
                 <div id="plant-result-sci" style="font-style: italic; color: var(--primary); font-weight: 700; font-size: 1.1rem; margin-bottom: 0.35rem;">Ocimum sanctum</div>
