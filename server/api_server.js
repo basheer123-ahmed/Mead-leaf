@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import http from 'http';
 import fs from 'fs';
 import url from 'url';
+import crypto from 'crypto';
 import { User, Scan, Favorite, Plant } from './models/schemas.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -29,6 +30,8 @@ if (MONGODB_URI) {
     });
 }
 
+const visionResponseCache = new Map();
+
 // Reusable Google Gemini Vision Client
 async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg', overrideKey = null) {
   const apiKey = (overrideKey || activeGeminiKey || '').trim();
@@ -38,13 +41,20 @@ async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg'
     return null;
   }
 
-  // Verified active vision models on Google AI API
-  const models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'];
+  const cacheKey = crypto.createHash('sha256').update(promptText.slice(0, 120) + '|' + base64Image).digest('hex');
+  if (!overrideKey && visionResponseCache.has(cacheKey)) {
+    lastGeminiStatus = 'online';
+    lastGeminiError = null;
+    return visionResponseCache.get(cacheKey);
+  }
+
+  // Active vision models with separate free-tier pools so 429/503 failovers stay accurate
+  const models = ['gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash'];
 
   for (const model of models) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 11000);
+      const timer = setTimeout(() => controller.abort(), 25000);
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const resp = await fetch(apiUrl, {
@@ -100,7 +110,15 @@ async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg'
         }
         lastGeminiStatus = 'online';
         lastGeminiError = null;
-        return JSON.parse(rawJson);
+        const parsedOut = JSON.parse(rawJson);
+        if (!overrideKey) {
+          if (visionResponseCache.size >= 100) {
+            const firstKey = visionResponseCache.keys().next().value;
+            visionResponseCache.delete(firstKey);
+          }
+          visionResponseCache.set(cacheKey, parsedOut);
+        }
+        return parsedOut;
       }
     } catch (err) {
       lastGeminiStatus = 'network_error';
@@ -156,6 +174,10 @@ Respond strictly in valid JSON format with this exact structure:
   "botanicalFamily": "Family name (e.g. Lamiaceae OR Rosaceae OR Meliaceae)",
   "localNames": "Hindi: ..., Telugu: ..., Tamil: ..., Kannada: ..., Sanskrit: ...",
   "confidenceScore": 0.98,
+  "alternativeCandidates": [
+    { "name": "Closest visually similar botanical species (if single isolated leaf)", "confidence": 0.78 },
+    { "name": "Second similar species", "confidence": 0.62 }
+  ],
   "shortSummary": "Concise 1-2 sentence overview of the plant, nut, or seed.",
   "medicalConditionsTreated": [
     "Condition or benefit 1",
@@ -1392,6 +1414,15 @@ export async function handleRequest(req, res) {
     if (geminiResult && geminiResult.commonName) {
       engineUsed = 'MedLeaf Vision AI';
       confidenceScore = geminiResult.confidenceScore || 0.985;
+      if (Array.isArray(geminiResult.alternativeCandidates) && geminiResult.alternativeCandidates.length > 0) {
+        topCandidates = [
+          { name: geminiResult.commonName, confidence: confidenceScore },
+          ...geminiResult.alternativeCandidates.slice(0, 2).map(a => ({
+            name: a.name || a.commonName || '',
+            confidence: a.confidence || 0.7
+          })).filter(a => a.name)
+        ];
+      }
       const gemType = (geminiResult.specimenType || '').toLowerCase();
       const isSeed = gemType.includes('seed') || scanMode === 'seed';
       const isNut = !isSeed && (gemType.includes('nut') || scanMode === 'nut');

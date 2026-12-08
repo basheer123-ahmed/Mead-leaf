@@ -1001,9 +1001,13 @@ window.handleLeafFileSelected = async function(inputEl) {
         if (familyEl && p.botanicalFamily) familyEl.textContent = `Botanical Family: ${p.botanicalFamily}`;
         if (localEl && p.localNames) localEl.textContent = `Regional Names: ${p.localNames}`;
         if (confEl) confEl.textContent = `${(data.confidenceScore * 100).toFixed(1)}%`;
-        const isOfflineAuthError = data.geminiStatus === 'auth_error';
+        const isOfflineFallback = data.geminiStatus === 'auth_error' ||
+          data.geminiStatus === 'api_error' ||
+          data.geminiStatus === 'network_error' ||
+          (data.engine || '').toLowerCase().includes('offline') ||
+          (data.confidenceScore || 0) < 0.55;
         if (badgeEl) {
-          if (isOfflineAuthError) {
+          if (isOfflineFallback) {
             badgeEl.textContent = (data.confidenceScore || 0) < 0.55 ? 'Low-Confidence Offline Guess' : 'Offline Dataset Match';
             badgeEl.style.background = '#FEF3C7';
             badgeEl.style.color = '#92400E';
@@ -1014,14 +1018,14 @@ window.handleLeafFileSelected = async function(inputEl) {
           }
         }
         if (offlineAlertEl) {
-          offlineAlertEl.style.display = isOfflineAuthError ? 'block' : 'none';
+          offlineAlertEl.style.display = isOfflineFallback ? 'block' : 'none';
         }
         if (engineEl) {
-          engineEl.textContent = isOfflineAuthError
-            ? 'Offline Model (Update Key in Admin)'
+          engineEl.textContent = isOfflineFallback
+            ? (data.geminiStatus === 'auth_error' ? 'Offline Model (Update Key in Admin)' : 'Offline Model (Cloud AI Busy/Quota)')
             : (data.engine || 'MedLeaf Vision AI');
-          engineEl.style.background = isOfflineAuthError ? '#FEF3C7' : '#E0E7FF';
-          engineEl.style.color = isOfflineAuthError ? '#B45309' : '#3730A3';
+          engineEl.style.background = isOfflineFallback ? '#FEF3C7' : '#E0E7FF';
+          engineEl.style.color = isOfflineFallback ? '#B45309' : '#3730A3';
         }
         if (descEl) {
           const topHint = Array.isArray(data.topCandidates) && data.topCandidates.length > 1
