@@ -780,14 +780,18 @@
       </div>
 
       <div class="camera-video-container">
-        <video id="camera-stream" autoplay playsinline></video>
+        <video id="camera-stream" autoplay playsinline muted></video>
         <div class="camera-viewfinder"></div>
       </div>
 
-      <div class="camera-modal-footer">
+      <div class="camera-modal-footer" style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
         <button type="button" class="btn btn-primary btn-lg" id="snap-photo-btn">
           <i data-lucide="aperture" style="width: 20px; height: 20px;"></i>
           <span>Capture Snapshot</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="native-camera-fallback-btn" style="background: rgba(255,255,255,0.12); color: #FFFFFF; border-color: rgba(255,255,255,0.28);">
+          <i data-lucide="smartphone" style="width: 18px; height: 18px;"></i>
+          <span>Use Phone Camera</span>
         </button>
       </div>
     </div>

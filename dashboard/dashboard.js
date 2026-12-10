@@ -973,9 +973,10 @@ window.handleLeafFileSelected = async function(inputEl) {
   if (loadingCard) loadingCard.style.display = 'block';
   if (window.lucide) window.lucide.createIcons();
 
-  // Compress image & extract visual descriptor features for real-time Vision / local matching
-  const extracted = await window.extractImageFeaturesAndCompress(file, 1024, 1024, 0.85);
+  // Compress high-res mobile photo cleanly & extract visual descriptor features
+  const extracted = await window.extractImageFeaturesAndCompress(file, 960, 960, 0.82);
   const base64Data = extracted && extracted.dataUrl ? extracted.dataUrl : null;
+  try { inputEl.value = ''; } catch (e) {}
 
   try {
     const token = localStorage.getItem('medleaf_token') || '';
@@ -1235,6 +1236,13 @@ function setupNutScanner() {
   window.handleNutFileSelectedDirect = handleFile;
 
   function handleFile(file) {
+    if (!file) return;
+    if (typeof window.stopLiveCamera === 'function') {
+      window.stopLiveCamera();
+    }
+    const cameraZone = document.getElementById('nut-camera-zone');
+    if (cameraZone) cameraZone.style.display = 'none';
+
     currentSelectedFile = file;
     const objectUrl = URL.createObjectURL(file);
     if (previewThumb) previewThumb.src = objectUrl;
@@ -1273,7 +1281,7 @@ function setupNutScanner() {
       if (loadingCard) loadingCard.style.display = 'block';
       if (resultCard) resultCard.style.display = 'none';
 
-      const extractedNut = await window.extractImageFeaturesAndCompress(currentSelectedFile, 1024, 1024, 0.85);
+      const extractedNut = await window.extractImageFeaturesAndCompress(currentSelectedFile, 960, 960, 0.82);
       if (extractedNut && extractedNut.dataUrl) {
         currentBase64Image = extractedNut.dataUrl;
       } else if (!currentBase64Image) {

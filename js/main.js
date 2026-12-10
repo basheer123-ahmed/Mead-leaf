@@ -383,6 +383,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     currentFile = file;
 
+    if (fileInput) fileInput.value = '';
+    if (cameraInput) cameraInput.value = '';
+
     const showPreview = (srcUrl) => {
       currentBase64Image = srcUrl;
       if (previewImg) previewImg.src = srcUrl;
@@ -471,8 +474,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 450);
 
       try {
-        // Compress image before upload so high-res phone photos upload in milliseconds
-        const compressed = await compressImageForInference(currentFile, 1024, 1024, 0.85);
+        // Compress image before upload so high-res phone photos upload rapidly over mobile data
+        const compressed = await compressImageForInference(currentFile, 960, 960, 0.82);
         const compressedBase64 = compressed && compressed.dataUrl ? compressed.dataUrl : compressed;
         const visualStats = compressed && compressed.visualStats ? compressed.visualStats : null;
         const visualFeatures = compressed && compressed.visualFeatures ? compressed.visualFeatures : null;
@@ -664,30 +667,38 @@ document.addEventListener('DOMContentLoaded', () => {
   const cameraModal = document.getElementById('camera-modal');
   const closeCameraBtn = document.getElementById('close-camera-modal-btn');
   const snapPhotoBtn = document.getElementById('snap-photo-btn');
+  const nativeCamFallbackBtn = document.getElementById('native-camera-fallback-btn');
   const videoStream = document.getElementById('camera-stream');
   let mediaStream = null;
 
   if (openCameraBtn) {
     openCameraBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      // If browser supports getUserMedia, open live video modal
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
           mediaStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'environment' },
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
             audio: false
           });
           if (videoStream) {
             videoStream.srcObject = mediaStream;
+            try { await videoStream.play(); } catch (playErr) {}
             cameraModal.classList.add('active');
           }
         } catch (err) {
-          console.warn('Camera access denied or unavailable, falling back to file input:', err);
+          console.warn('Camera access denied or unavailable, falling back to native camera:', err);
           if (cameraInput) cameraInput.click();
         }
       } else if (cameraInput) {
         cameraInput.click();
       }
+    });
+  }
+
+  if (nativeCamFallbackBtn) {
+    nativeCamFallbackBtn.addEventListener('click', () => {
+      stopCameraStream();
+      if (cameraInput) cameraInput.click();
     });
   }
 

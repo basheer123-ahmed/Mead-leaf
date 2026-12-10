@@ -1424,7 +1424,7 @@
               <button type="button" onclick="document.getElementById('nut-camera-native-dash').click()" style="background: none; border: none; color: #C97A3A; font-weight: 700; text-decoration: underline; cursor: pointer; margin-left: 0.25rem;">
                 Open Native Phone Camera
               </button>
-              <input type="file" id="nut-camera-native-dash" accept="image/*" capture="environment" style="display: none;" onchange="window.handleNutFileSelectedDirect(this.files[0])" />
+              <input type="file" id="nut-camera-native-dash" accept="image/*" capture="environment" style="display: none;" onchange="if(this.files && this.files[0]){ window.handleNutFileSelectedDirect(this.files[0]); this.value=''; }" />
             </div>
           </div>
 
