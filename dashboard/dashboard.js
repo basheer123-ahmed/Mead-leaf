@@ -1,21 +1,19 @@
 // MedLeaf AI — Dedicated Dashboard Controller
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? (window.location.port === '4000' ? '' : 'http://localhost:4000')
-  : '';
+const API_BASE = (window.location.port === '4000' || window.location.port === '5173')
+  ? ''
+  : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:4000' : '');
 
 let activeTab = 'tab-overview';
 
-// Universal Image Compression + 63-d Visual Feature Extraction
+// Universal Image Compression + 64-d Visual Feature Extraction
 window.extractImageFeaturesAndCompress = function(file, maxWidth = 1024, maxHeight = 1024, quality = 0.85) {
   return new Promise((resolve) => {
     if (!file) return resolve({ dataUrl: null, visualStats: null, visualFeatures: null });
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        let w = img.width;
-        let h = img.height;
+    const processLoadedImg = (img, cleanupUrl) => {
+      try {
+        let w = img.width || 640;
+        let h = img.height || 480;
         if (w > maxWidth || h > maxHeight) {
           if (w > h) {
             h = Math.round((h * maxWidth) / w);
@@ -192,8 +190,38 @@ window.extractImageFeaturesAndCompress = function(file, maxWidth = 1024, maxHeig
           };
         } catch (err) {}
 
-        resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), visualStats, visualFeatures });
+        const outUrl = canvas.toDataURL('image/jpeg', quality);
+        if (cleanupUrl) {
+          try { URL.revokeObjectURL(cleanupUrl); } catch (e) {}
+        }
+        resolve({ dataUrl: outUrl, visualStats, visualFeatures });
+      } catch (outerErr) {
+        if (cleanupUrl) {
+          try { URL.revokeObjectURL(cleanupUrl); } catch (e) {}
+        }
+        resolve({ dataUrl: null, visualStats: null, visualFeatures: null });
+      }
+    };
+
+    if (typeof URL !== 'undefined' && URL.createObjectURL) {
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => processLoadedImg(img, objUrl);
+      img.onerror = () => {
+        try { URL.revokeObjectURL(objUrl); } catch (e) {}
+        const r = new FileReader();
+        r.onload = (ev) => resolve({ dataUrl: ev.target.result, visualStats: null, visualFeatures: null });
+        r.onerror = () => resolve({ dataUrl: null, visualStats: null, visualFeatures: null });
+        r.readAsDataURL(file);
       };
+      img.src = objUrl;
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => processLoadedImg(img, null);
       img.onerror = () => resolve({ dataUrl: e.target.result, visualStats: null, visualFeatures: null });
       img.src = e.target.result;
     };
@@ -914,9 +942,9 @@ window.handleLeafFileSelected = async function(inputEl) {
   if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
   const file = inputEl.files[0];
 
-  const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-  if (!validTypes.includes((file.type || '').toLowerCase()) && !file.name.match(/\.(jpg|jpeg|png|webp|jfif)$/i)) {
-    alert('Please upload a valid leaf image file (JPG, PNG, or WEBP).');
+  const fileType = (file.type || '').toLowerCase();
+  if (!fileType.startsWith('image/') && !file.name.match(/\.(jpg|jpeg|png|webp|heic|heif|bmp|jfif|gif)$/i)) {
+    alert('Please upload a valid leaf image file (JPG, PNG, WEBP, or camera photo).');
     inputEl.value = '';
     return;
   }
@@ -1001,7 +1029,8 @@ window.handleLeafFileSelected = async function(inputEl) {
         if (familyEl && p.botanicalFamily) familyEl.textContent = `Botanical Family: ${p.botanicalFamily}`;
         if (localEl && p.localNames) localEl.textContent = `Regional Names: ${p.localNames}`;
         if (confEl) confEl.textContent = `${(data.confidenceScore * 100).toFixed(1)}%`;
-        const isOfflineFallback = data.geminiStatus === 'auth_error' ||
+        const isOfflineFallback = data.geminiStatus === 'missing_key' ||
+          data.geminiStatus === 'auth_error' ||
           data.geminiStatus === 'api_error' ||
           data.geminiStatus === 'network_error' ||
           (data.engine || '').toLowerCase().includes('offline') ||
@@ -1019,10 +1048,15 @@ window.handleLeafFileSelected = async function(inputEl) {
         }
         if (offlineAlertEl) {
           offlineAlertEl.style.display = isOfflineFallback ? 'block' : 'none';
+          if (data.geminiStatus === 'missing_key') {
+            offlineAlertEl.innerHTML = '<strong>Cloud Vision Key Not Configured on Server:</strong> Add <code>GEMINI_API_KEY</code> in Vercel Environment Variables (or Admin Console) for live identification of outdoor plants, seeds, and nuts.';
+          }
         }
         if (engineEl) {
           engineEl.textContent = isOfflineFallback
-            ? (data.geminiStatus === 'auth_error' ? 'Offline Model (Update Key in Admin)' : 'Offline Model (Cloud AI Busy/Quota)')
+            ? (data.geminiStatus === 'missing_key'
+                ? 'Offline Model (Set GEMINI_API_KEY in Vercel/Admin)'
+                : (data.geminiStatus === 'auth_error' ? 'Offline Model (Update Key in Admin)' : 'Offline Model (Cloud AI Busy/Quota)'))
             : (data.engine || 'MedLeaf Vision AI');
           engineEl.style.background = isOfflineFallback ? '#FEF3C7' : '#E0E7FF';
           engineEl.style.color = isOfflineFallback ? '#B45309' : '#3730A3';
@@ -1194,6 +1228,7 @@ function setupNutScanner() {
   fileInput.addEventListener('change', (e) => {
     if (e.target.files && e.target.files[0]) {
       handleFile(e.target.files[0]);
+      fileInput.value = '';
     }
   });
 
@@ -1203,17 +1238,12 @@ function setupNutScanner() {
     currentSelectedFile = file;
     const objectUrl = URL.createObjectURL(file);
     if (previewThumb) previewThumb.src = objectUrl;
-    if (previewFileName) previewFileName.textContent = file.name;
+    if (previewFileName) previewFileName.textContent = file.name || 'mobile_specimen.jpg';
     if (previewFileSize) previewFileSize.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
 
     const finalThumb = document.getElementById('nut-preview-img');
     if (finalThumb) finalThumb.src = objectUrl;
-
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      currentBase64Image = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+    currentBase64Image = null;
 
     const nutInvalidBanner = document.getElementById('nut-invalid-banner');
     if (nutInvalidBanner) nutInvalidBanner.style.display = 'none';
@@ -1739,7 +1769,17 @@ window.startLiveCamera = async function(target) {
   if (!videoEl) return;
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    alert('Camera API (getUserMedia) is not supported or blocked by browser permissions. Use the native camera button.');
+    // On mobile non-HTTPS LAN origins, WebRTC getUserMedia is restricted — trigger Native Phone Camera automatically
+    if (target === 'plant') {
+      window.switchPlantScanMode('upload');
+      const nativePlantCam = document.getElementById('plant-camera-native-dash');
+      if (nativePlantCam) { nativePlantCam.click(); return; }
+    } else {
+      window.switchNutScanMode('upload');
+      const nativeNutCam = document.getElementById('nut-camera-native-dash');
+      if (nativeNutCam) { nativeNutCam.click(); return; }
+    }
+    alert('Live camera stream is unavailable here; please choose an image or use Native Camera.');
     return;
   }
 

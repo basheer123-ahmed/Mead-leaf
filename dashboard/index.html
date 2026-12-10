@@ -30,6 +30,11 @@
       box-sizing: border-box;
     }
 
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+
     body {
       background-color: #F8FAFC;
       color: var(--slate-800);
@@ -769,6 +774,9 @@
       .dash-main {
         margin-left: 0 !important;
         width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
       }
       .dash-content {
         padding: 1.25rem 1rem !important;
@@ -814,6 +822,29 @@
       }
       .hero-banner {
         padding: 1.5rem !important;
+      }
+      .card-panel,
+      #plant-scan-result-card,
+      #nut-scan-result-card,
+      #nut-preview-card {
+        padding: 1.15rem !important;
+        border-radius: 16px !important;
+      }
+      .upload-zone-clean {
+        padding: 2rem 1rem !important;
+      }
+      #plant-scan-result-card [style*="min-width: 250px"],
+      #nut-scan-result-card [style*="min-width: 240px"],
+      #nut-preview-card [style*="min-width: 220px"],
+      #dash-admin-key-input {
+        min-width: 0 !important;
+        width: 100%;
+      }
+      .table-clean {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
       }
     }
 
@@ -1809,8 +1840,8 @@
   </main>
 
   <!-- Role-Based Access Login Modal (Displayed if unauthenticated or switching accounts) -->
-  <div id="dash-auth-gate" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 2500; align-items: center; justify-content: center; padding: 1.25rem; overflow-y: auto;">
-    <div style="background: #FFFFFF; border-radius: 22px; max-width: 470px; width: 100%; padding: 2rem; box-shadow: 0 24px 60px rgba(0,0,0,0.28); border: 1px solid var(--slate-200); position: relative;">
+  <div id="dash-auth-gate" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 2500; align-items: center; justify-content: center; padding: 1rem; overflow-y: auto;">
+    <div style="background: #FFFFFF; border-radius: 22px; max-width: 470px; width: 100%; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: auto; padding: 1.65rem 1.35rem; box-shadow: 0 24px 60px rgba(0,0,0,0.28); border: 1px solid var(--slate-200); position: relative;">
       <button type="button" id="dash-auth-close-btn" onclick="closeDashAuthGate()" style="display: none; position: absolute; top: 1rem; right: 1rem; width: 32px; height: 32px; border-radius: 50%; background: var(--slate-100); color: var(--slate-600); border: none; cursor: pointer; align-items: center; justify-content: center;">
         <i data-lucide="x" style="width: 16px; height: 16px;"></i>
       </button>

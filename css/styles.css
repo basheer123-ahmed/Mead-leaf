@@ -1452,7 +1452,9 @@ img {
   border-radius: var(--radius-lg);
   max-width: 540px;
   width: 100%;
-  overflow: hidden;
+  max-height: 92vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   box-shadow: 0 24px 50px rgba(15, 23, 42, 0.2);
   padding: 2.2rem;
   position: relative;
@@ -1814,6 +1816,23 @@ img {
   .cta-banner-btn {
     width: 100%;
     justify-content: center;
+  }
+
+  #landing-scan-mode-group .landing-mode-btn {
+    padding: 0.4rem 0.7rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  .analysis-progress-card {
+    padding: 1.5rem 1rem;
+  }
+
+  .plant-modal {
+    padding: 0.75rem;
+  }
+
+  .plant-modal-dialog {
+    padding: 1.4rem 1.15rem !important;
   }
 }
 

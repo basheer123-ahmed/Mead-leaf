@@ -1,13 +1,11 @@
 
 function compressImageForInference(file, maxWidth = 1024, maxHeight = 1024, quality = 0.85) {
   return new Promise((resolve) => {
-    if (!file) return resolve({ dataUrl: null, visualStats: null });
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        let w = img.width;
-        let h = img.height;
+    if (!file) return resolve({ dataUrl: null, visualStats: null, visualFeatures: null });
+    const processLoadedImg = (img, cleanupUrl) => {
+      try {
+        let w = img.width || 640;
+        let h = img.height || 480;
         if (w > maxWidth || h > maxHeight) {
           if (w > h) {
             h = Math.round((h * maxWidth) / w);
@@ -184,8 +182,38 @@ function compressImageForInference(file, maxWidth = 1024, maxHeight = 1024, qual
           };
         } catch (err) {}
 
-        resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality), visualStats, visualFeatures });
+        const outUrl = canvas.toDataURL('image/jpeg', quality);
+        if (cleanupUrl) {
+          try { URL.revokeObjectURL(cleanupUrl); } catch (e) {}
+        }
+        resolve({ dataUrl: outUrl, visualStats, visualFeatures });
+      } catch (outerErr) {
+        if (cleanupUrl) {
+          try { URL.revokeObjectURL(cleanupUrl); } catch (e) {}
+        }
+        resolve({ dataUrl: null, visualStats: null, visualFeatures: null });
+      }
+    };
+
+    if (typeof URL !== 'undefined' && URL.createObjectURL) {
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => processLoadedImg(img, objUrl);
+      img.onerror = () => {
+        try { URL.revokeObjectURL(objUrl); } catch (e) {}
+        const r = new FileReader();
+        r.onload = (ev) => resolve({ dataUrl: ev.target.result, visualStats: null, visualFeatures: null });
+        r.onerror = () => resolve({ dataUrl: null, visualStats: null, visualFeatures: null });
+        r.readAsDataURL(file);
       };
+      img.src = objUrl;
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => processLoadedImg(img, null);
       img.onerror = () => resolve({ dataUrl: e.target.result, visualStats: null, visualFeatures: null });
       img.src = e.target.result;
     };
@@ -199,9 +227,9 @@ function compressImageForInference(file, maxWidth = 1024, maxHeight = 1024, qual
  * Interactive Landing Page JavaScript
  */
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? (window.location.port === '4000' ? '' : 'http://localhost:4000')
-  : '';
+const API_BASE = (window.location.port === '4000' || window.location.port === '5173')
+  ? ''
+  : ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:4000' : '');
 
 document.addEventListener('DOMContentLoaded', () => {
   // Initialize Lucide icons if available
@@ -347,23 +375,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Handle selected file validation & render preview
   function handleSelectedFile(file) {
-    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (!validTypes.includes((file.type || '').toLowerCase()) && !file.name.match(/\.(jpe?g|png|webp|jfif)$/i)) {
-      alert('Please upload a valid JPG, JPEG, or PNG image.');
+    const fileType = (file.type || '').toLowerCase();
+    if (!fileType.startsWith('image/') && !file.name.match(/\.(jpe?g|png|webp|heic|heif|bmp|jfif|gif)$/i)) {
+      alert('Please upload a valid image file (JPG, PNG, WEBP, or camera photo).');
       return;
     }
 
     currentFile = file;
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      currentBase64Image = e.target.result;
-      if (previewImg) {
-        previewImg.src = e.target.result;
-      }
-      if (fileNameDisplay) {
-        fileNameDisplay.textContent = file.name;
-      }
+    const showPreview = (srcUrl) => {
+      currentBase64Image = srcUrl;
+      if (previewImg) previewImg.src = srcUrl;
+      if (fileNameDisplay) fileNameDisplay.textContent = file.name || 'mobile_camera_photo.jpg';
       if (fileSizeDisplay) {
         const sizeInMb = (file.size / (1024 * 1024)).toFixed(2);
         fileSizeDisplay.textContent = `${sizeInMb} MB • Ready for MedLeaf AI Recognition`;
@@ -379,7 +402,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (window.lucide) window.lucide.createIcons();
     };
-    reader.readAsDataURL(file);
+
+    if (typeof URL !== 'undefined' && URL.createObjectURL) {
+      showPreview(URL.createObjectURL(file));
+    } else {
+      const reader = new FileReader();
+      reader.onload = (e) => showPreview(e.target.result);
+      reader.readAsDataURL(file);
+    }
   }
 
   // Reset to Upload Idle State
@@ -685,17 +715,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (snapPhotoBtn && videoStream) {
     snapPhotoBtn.addEventListener('click', () => {
+      let w = videoStream.videoWidth || 640;
+      let h = videoStream.videoHeight || 480;
+      if (w > 1024 || h > 1024) {
+        if (w > h) { h = Math.round((h * 1024) / w); w = 1024; }
+        else { w = Math.round((w * 1024) / h); h = 1024; }
+      }
       const canvas = document.createElement('canvas');
-      canvas.width = videoStream.videoWidth || 640;
-      canvas.height = videoStream.videoHeight || 480;
+      canvas.width = w;
+      canvas.height = h;
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(videoStream, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(videoStream, 0, 0, w, h);
 
       canvas.toBlob((blob) => {
+        if (!blob) return;
         const file = new File([blob], `camera_scan_${Date.now()}.jpg`, { type: 'image/jpeg' });
         stopCameraStream();
         handleSelectedFile(file);
-      }, 'image/jpeg');
+      }, 'image/jpeg', 0.85);
     });
   }
 

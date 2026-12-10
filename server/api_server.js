@@ -48,13 +48,17 @@ async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg'
     return visionResponseCache.get(cacheKey);
   }
 
-  // Active vision models with separate free-tier pools so 429/503 failovers stay accurate
-  const models = ['gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash'];
+  // On Vercel serverless (10s limit), prioritize ultra-fast Vision models first so it finishes cleanly within budget
+  const isVercelEnv = Boolean(process.env.VERCEL);
+  const models = isVercelEnv
+    ? ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3-flash-preview']
+    : ['gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash'];
+  const perAttemptMs = isVercelEnv ? 7500 : 25000;
 
   for (const model of models) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000);
+      const timer = setTimeout(() => controller.abort(), perAttemptMs);
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const resp = await fetch(apiUrl, {
@@ -917,7 +921,7 @@ export async function handleRequest(req, res) {
       },
       geminiStatus: lastGeminiStatus,
       geminiError: lastGeminiError,
-      plantClassesCount: plantClasses.length,
+      plantClassesCount: plantClasses.length || Object.keys(knowledgeBase).length,
       nutClassesCount: nutClasses.length,
       detailedBotanicalProfiles: Object.keys(knowledgeBase).length,
       nutModelLoaded: fs.existsSync(path.join(MODEL_DIR, 'nut_model.h5'))
