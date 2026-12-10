@@ -48,18 +48,26 @@ async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg'
     return visionResponseCache.get(cacheKey);
   }
 
-  // On Vercel serverless (10s limit), prioritize ultra-fast Vision models first so it finishes cleanly within budget
+  // Prioritize fast flagship gemini-3-flash-preview (with thinkingBudget:0 -> ~2.9s) cleanly under Vercel 10s limit
   const isVercelEnv = Boolean(process.env.VERCEL);
   const models = isVercelEnv
-    ? ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3-flash-preview']
-    : ['gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.8-flash'];
-  const perAttemptMs = isVercelEnv ? 7500 : 25000;
+    ? ['gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
+    : ['gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-3.8-flash'];
+  const perAttemptMs = isVercelEnv ? 6500 : 25000;
 
   for (const model of models) {
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), perAttemptMs);
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const generationConfig = {
+        temperature: 0.1,
+        responseMimeType: "application/json"
+      };
+      if (model === 'gemini-3-flash-preview') {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
 
       const resp = await fetch(apiUrl, {
         method: 'POST',
@@ -79,10 +87,7 @@ async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg'
               ]
             }
           ],
-          generationConfig: {
-            temperature: 0.1,
-            responseMimeType: "application/json"
-          }
+          generationConfig
         })
       });
       clearTimeout(timer);
